@@ -1,6 +1,7 @@
 # Handoff: how to work on this repo
 
 For a designer or developer picking up the Comp AI homepage. Read `README.md` first (files, fonts, running it), then this.
+To build the page, the full spec is in [`handoff/`](handoff/README.md).
 
 ## 1. One version: `main`
 

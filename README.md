@@ -3,11 +3,13 @@
 Design reference for the new Comp AI homepage, built as one static HTML page.
 `main` is the only version: desktop, tablet and phone. Earlier rounds and working branches are kept as `archive/*` tags.
 New to the repo? Read [HANDOFF.md](HANDOFF.md): git workflow, breakpoints, house rules, Vercel.
+Building the page? Read [handoff/README.md](handoff/README.md): copy, section contracts, responsive, styleguide, assets, open questions.
 
 ## Files
 
 ```
 HANDOFF.md              how to work on this repo (start here)
+handoff/                developer handoff: copy, section contracts, responsive, styleguide, assets, open questions
 homepage/
   index.html            the homepage: all sections, styles and scripts in one file (desktop ≥1024, tablet 768–1023, phone ≤767)
   assets/img/           logo (mark + wordmark), nav chevron, share image (og:image), G2 mark (official, white); customers/: customer logos from their own sites (Zernio, Luthor AI, RiskInMind)
