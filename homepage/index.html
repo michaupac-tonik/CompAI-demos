@@ -2946,6 +2946,43 @@
     html:not(#_) .sec-03 .tabs.at-end { -webkit-mask-image: none; mask-image: none; }
   }
   @media (max-width: 767px) {
+    /* HERO, one screen: the print has the top of the screen, the text block sits at its foot (it started under the nav, over
+       the print, and ran past the fold); the logo table follows below the fold */
+    html:not(#_) .hero-inner { min-height: 0; grid-template-rows: auto auto; }
+    html:not(#_) .hero-text { grid-row: 1; max-width: none; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end;
+      padding: calc(var(--bar, 44px) + 74px + 96px) 0 var(--sp-4); }
+    html:not(#_) .logos-tbl { grid-row: 2; margin: 0 0 var(--sp-5); }
+    html:not(#_) h1 .kicker { margin-bottom: 16px; }
+    html:not(#_) .hero-text .sub { margin-top: 16px; font-size: 17px; line-height: 1.4; }
+    /* two buttons side by side (were stacked, 108px); the rating under them; the frameworks line goes (05 and 08 name them) */
+    html:not(#_) .hero .ctas { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--sp-3); }
+    html:not(#_) .hero .ctas .btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 12px; }
+    html:not(#_) .hero .ctas .g2-rating { flex: 1 1 100%; margin-top: 12px; }
+    html:not(#_) .hero-text .chip { display: none; }
+    /* the soft lift behind the type, on the first screen itself (the hero is taller than the screen now, so a gradient on the
+       hero would sit under the logos); edge to edge */
+    html:not(#_) .hero::after { background: linear-gradient(180deg, rgba(0,0,0,.85) 0, rgba(0,0,0,0) 130px); }
+    html:not(#_) .hero-text { margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge);
+      background: linear-gradient(0deg, #000 0, rgba(0,0,0,.9) 44%, rgba(0,0,0,.55) 58%, rgba(0,0,0,0) 72%); }
+    /* 02 no longer rides up over the hero here: it covered the logo table */
+    html:not(#_) #shift { margin-top: 0; }
+    /* logo table: 3 columns (were 8 of 41px), the figure across the top row */
+    html:not(#_) .logos-tbl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html:not(#_) .lt-cell { height: 64px; padding: 0 12px; box-shadow: inset -1px 0 rgba(252,252,252,.08), inset 0 -1px rgba(252,252,252,.08); }
+    html:not(#_) .lt-cell:nth-child(3n + 1) { box-shadow: inset 0 -1px rgba(252,252,252,.08); }
+    html:not(#_) .lt-cell:nth-last-child(-n + 3) { box-shadow: inset -1px 0 rgba(252,252,252,.08); }
+    html:not(#_) .lt-cell:last-child { box-shadow: none; }
+    html:not(#_) .lt-lead { grid-column: 1 / -1; height: auto; padding: 16px; box-shadow: inset 0 -1px rgba(252,252,252,.08); grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; }
+    html:not(#_) .lt-logo svg { height: calc(var(--lh, 22px) * .8); }
+    html:not(#_) .lt-all { font-size: 13px; }
+
+    /* RHYTHM: one section padding on a phone (was 40/56 to 104/64, section by section) */
+    html:not(#_) :is(#sec-04, #sec-05, #sec-06, #sec-07, #sec-08-price, #sec-08-faq) { padding-top: 72px; padding-bottom: 72px; }
+    /* the three big quotes at one size, the hero headline's (were 53, 45 and 39 at 375) */
+    html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: clamp(36px, 11.7vw, 48px); }
+    html:not(#_) .quote-03 { padding-top: 88px; padding-bottom: 56px; }
+    html:not(#_) .quote-08 { padding-top: 88px; padding-bottom: 88px; }
+
     /* the big quotes (03, 08, footer CTA): the second line ("— the work.") may wrap; the rule keeps a short fixed length */
     html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { width: auto; max-width: 100%; }
     html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) .q-l { white-space: normal; }
@@ -4191,7 +4228,8 @@
     // the bar sits above the nav: on scroll the whole header slides up by the bar's height, the nav stays
     siteNav.style.transform = ka ? `translateY(${(-ka * announce.offsetHeight).toFixed(1)}px)` : '';
     // the logo table stays while its rows are read, then fades as section 02 takes the screen (top from 45 % to 10 % of the viewport)
-    if (logosTbl) { const kt = clamp01((innerHeight * .45 - logosTbl.getBoundingClientRect().top) / (innerHeight * .35));
+    // (mobile: the table is below the fold and taller than half a screen, so it scrolls past as any block; no fade below 768)
+    if (logosTbl) { const kt = innerWidth < 768 ? 0 : clamp01((innerHeight * .45 - logosTbl.getBoundingClientRect().top) / (innerHeight * .35));
       logosTbl.style.opacity = kt ? (1 - kt).toFixed(3) : ''; logosTbl.style.filter = kt ? `blur(${(kt * 6).toFixed(1)}px)` : ''; }
     dis = clamp01((y / H - .05) / .8);
     cvs.style.opacity = (1 - dis * (1 - window.heroMist)).toFixed(3);
