@@ -3274,6 +3274,11 @@
 
     /* 07 (Tablet 11): the bento holds as it is (Persona full width, the four others two by two); 96 top and bottom, as the rest */
     html:not(#_) #sec-07 { padding-top: 96px; padding-bottom: 96px; }
+
+    /* 08 pricing (Tablet 14): one column as it was (the three steps, then the quote builder open, full width); 96 top and bottom,
+       48 from the head to the steps and from the steps to the builder (were 40 and 33) */
+    html:not(#_) #sec-08-price { padding-top: 96px; padding-bottom: 96px; }
+    html:not(#_) #sec-08-price .s8p-grid { margin-top: 48px; row-gap: 48px; }
   }
   @media (min-width: 800px) and (max-width: 1023px) {
     /* 08 quote (Tablet 13): the print beside the quote, cut by the window's right edge (the 08 script places it); the section as
