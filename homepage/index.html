@@ -3264,6 +3264,7 @@
 
     /* 06 (Tablet 9): the three proofs as rows, the full width (were one 560 column, centred, 2400 tall): the tile and the words
        on the left (5 of 12), the window on the right (7 of 12), top-aligned; 72 between the rows */
+    html:not(#_) #sec-06 .head-06, html:not(#_) #sec-06 .head-06 :is(h2, p, div) { text-align: left; justify-items: start; align-items: start; justify-content: flex-start; margin-inline: 0; }      /* the head on the left, as on a phone (was centred) */
     html:not(#_) .sec-06 .stage-06 { max-width: none; }
     html:not(#_) .sec-06 .row-06 { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 72px; }
     html:not(#_) .sec-06 .row-06 > li { display: block; grid-row: auto; }
