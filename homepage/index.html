@@ -3274,6 +3274,11 @@
 
     /* 07 (Tablet 11): the bento holds as it is (Persona full width, the four others two by two); 96 top and bottom, as the rest */
     html:not(#_) #sec-07 { padding-top: 96px; padding-bottom: 96px; }
+    /* RHYTHM (final check): the sections the earlier steps left on their old numbers, as on a phone: the 03 quote 96 / 56 (its
+       section follows straight on), 03 96 at the foot, 06 96 / 96 (were 104 / 64, 72, 88 / 64) */
+    html:not(#_) .quote-03 { padding-top: 96px; padding-bottom: 56px; }
+    html:not(#_) .sec-03 { padding-bottom: 96px; }
+    html:not(#_) #sec-06 { padding-top: 96px; padding-bottom: 96px; }
 
     /* 08 pricing (Tablet 14): one column as it was (the three steps, then the quote builder open, full width); 96 top and bottom,
        48 from the head to the steps and from the steps to the builder (were 40 and 33) */
@@ -3286,14 +3291,13 @@
        the email form 480 wide (were 360: the line ran four short lines) */
     html:not(#_) .sec-09 .cta-09 { padding-top: 96px; padding-bottom: 96px; }
     html:not(#_) .sec-09 .cta-09-sub, html:not(#_) .sec-09 .cta-09-form { max-width: 480px; width: 100%; }
-    /* footer links (Tablet 19): denser, the six groups were 568 tall: links 14 with 8 between them (were 16 and 16), 16 under a
+    /* footer links (Tablet 19): denser, the six groups were 568 tall: links 8 apart (were 16), 16 under a
        group's title (was 24), 40 between the two rows (was 48); 56 above and under the block, 40 from the brand to the links */
     html:not(#_) .sec-09 .top-09 { padding-top: 56px; padding-bottom: 56px; row-gap: 40px; }
     html:not(#_) .sec-09 .cols-09 { row-gap: 40px; }
     html:not(#_) .sec-09 .col-09 summary { margin-bottom: 16px; }
-    html:not(#_) .sec-09 .col-09 li { font-size: 14px; line-height: 1.4; margin-top: 0; }      /* 14, as the phone's body floor (body-s is 13 here) */
+    html:not(#_) .sec-09 .col-09 li { line-height: 1.4; margin-top: 0; }      /* links stay body-m 16, as on desktop and phone (final check: 14 was off the ramp) */
     html:not(#_) .sec-09 .col-09 li + li { margin-top: 8px; }
-    html:not(#_) .sec-09 .col-09 li a { font-size: inherit; }
     /* MOTION (Tablet 20), as on a phone: the reveals without the blur (it re-rasterises whole text blocks every frame), shorter and
        with half the steps; scripts start them as an element comes in, and nothing fades out at the top while scrolling */
     html.js:not(#_) main section:not(.hero) .rv { transition-duration: .5s; transition-delay: calc(var(--d, 0) * .06s); }
