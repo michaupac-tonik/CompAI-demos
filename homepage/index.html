@@ -6166,6 +6166,9 @@
     // measured on the layout (offsets), not the screen: the logo block's entrance and the scroll fade move it by a few px
     const docTop = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
     const lift = logos ? Math.max(0, docTop(host) - (docTop(logos) + logos.offsetHeight)) : 0;
+    // a phone: the print under the paragraph, not behind it; the section grows by the print's height (set before the canvas is sized)
+    const phone = innerWidth < 768, S0 = F[0], kP = host.clientWidth * .9 / (2 * S0.rx);
+    host.style.paddingBottom = phone ? Math.round(2 * S0.ry * kP * .8 + 32) + 'px' : '';
     // the exact (fractional) height, not offsetHeight: a rounded-down height left a hairline of paper above the black demo (26.11)
     cvs.style.top = -lift + 'px'; cvs.style.height = (host.getBoundingClientRect().height + lift) + 'px';
     const r = cvs.getBoundingClientRect(); view.w = r.width; view.h = r.height;
@@ -6181,6 +6184,8 @@
       view.k = Math.max(kH, kW); view.ox = view.w * 1.01 - (S.cx + S.rx) * view.k; }
     else { view.k = Math.min(view.w * .9 / (2 * S.rx), view.h / (2 * S.ry)); view.ox = view.w * .5 - S.cx * view.k; }
     view.oy = view.h * .54 - S.cy * view.k;      // a little low: the print's narrow foot is cut by the demo too
+    if (phone) { const sub = host.querySelector('.q-sub'), top = sub ? sub.getBoundingClientRect().bottom - r.top + 32 : view.h * .5;
+      view.k = kP; view.ox = view.w * .5 - S.cx * view.k; view.oy = top - (S.cy - S.ry) * view.k; }      // its top 32 under the text; the demo cuts its foot
   }
   const toShape = (cx, cy) => { const r = cvs.getBoundingClientRect();
     return [(cx - r.left - view.ox) / view.k, (cy - r.top - view.oy) / view.k]; };
