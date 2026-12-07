@@ -3239,6 +3239,13 @@
     html:not(#_) .sec-04 .art-04 { flex: none; width: 100%; height: auto; aspect-ratio: 16 / 10; margin-top: 48px; }
     html:not(#_) .sec-04 .tags-04 { margin-top: 40px; }
     html:not(#_) .sec-04 .chat-04 { width: 100%; max-width: none; }      /* the full width, as the window above it (was 560, the right third empty) */
+
+    /* 05 (Tablet 7): one column as it was (the list, the buttons, then the chart, full width); 96 top and bottom, 48 from the
+       lead to the list, from the list to the buttons and from the buttons to the chart */
+    html:not(#_) #sec-05 { padding-top: 96px; padding-bottom: 96px; }
+    html:not(#_) .sec-05 .steps-05 { margin-top: 48px; }
+    html:not(#_) .sec-05 .acts-05 { margin-top: 48px; }
+    html:not(#_) .sec-05 .chart-05 { margin-top: 48px; }
   }
   @keyframes accIn { from { opacity: 0; transform: translateY(6px); } }
   @media (max-width: 1023px) { html:not(#_) .sec-08-q::details-content { transition: none; } }
