@@ -2936,6 +2936,16 @@
     html:not(#_) .sec-03 .side .integ { translate: none; }
   }
   @media (max-width: 767px) {
+    /* 03: the print stays in its own box (on desktop its canvas runs 40% below the box; here it ran over the text) */
+    html:not(#_) .sec-03 .shotd .viz { aspect-ratio: 1 / 1; }
+    html:not(#_) .sec-03 .viz canvas.kv { inset: 0; top: 0; left: 0; width: 100%; height: 100%; }
+    html:not(#_) .sec-03 .stage { margin-top: var(--sp-3); margin-bottom: var(--sp-5); }
+    html:not(#_) .sec-03 .side { margin-top: var(--sp-3); }
+    /* the tabs scroll sideways: the last one fades at the edge, so the row reads as more to come (the script keeps the open tab in view) */
+    html:not(#_) .sec-03 .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); scroll-padding-inline: var(--edge); }
+    html:not(#_) .sec-03 .tabs.at-end { -webkit-mask-image: none; mask-image: none; }
+  }
+  @media (max-width: 767px) {
     /* the big quotes (03, 08, footer CTA): the second line ("— the work.") may wrap; the rule keeps a short fixed length */
     html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { width: auto; max-width: 100%; }
     html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) .q-l { white-space: normal; }
@@ -6896,8 +6906,7 @@
     const [px, py] = toShape(sx - geo.W / 2, sy - geo.H / 2, geo);
     if (sample(shown, px, py, 0) < .06 && sample(shown, px, py, .5) < .06) return;      // only over the print itself
     morphTo((cur + 1) % F.length, px, py); };
-  hosts.forEach(h => { h.addEventListener('pointermove', onMove); h.addEventListener('pointerleave', () => { press.on = false; kick(); }); });
-  hosts[0].append(cv); draw(performance.now());
+  hosts.forEach(h => { h.addEventListener('pointermove', onMove); h.addEventListener('pointerleave', () => { press.on = false; kick(); }); });  hosts[0].append(cv); draw(performance.now());
   sec.addEventListener('tab03', e => go(e.detail));
   let tm; new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(() => draw(performance.now()), 100); }).observe(sec);
 })();
@@ -7089,6 +7098,19 @@
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
   els.forEach(el => io.observe(el));
+})();
+</script>
+<script>
+/* MOBILE (v3): 03's tabs scroll sideways on a phone. The open tab is scrolled into view inside the row (not the page),
+   and the edge fade goes when the row is at its end. Does nothing where the row fits (desktop) */
+(() => {
+  const row = document.querySelector('.sec-03 .tabs'); if (!row) return;
+  const edge = () => row.classList.toggle('at-end', row.scrollLeft + row.clientWidth >= row.scrollWidth - 2);
+  const show = () => { if (row.scrollWidth <= row.clientWidth + 1) return; const t = row.querySelector('.tb.on'); if (!t) return;
+    const pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+    row.scrollTo({ left: Math.max(0, t.offsetLeft - pad), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  row.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); edge();
+  new MutationObserver(show).observe(row, { attributes: true, attributeFilter: ['class'], subtree: true });
 })();
 </script>
 <div class="ui-switch" role="group" aria-label="Interface version"><span>UI</span><button type="button" data-v="sharp">Sharp</button><button type="button" data-v="round">Rounded</button></div>
