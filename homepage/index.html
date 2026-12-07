@@ -3089,6 +3089,15 @@
     html:not(#_) .sec-05 .q-05 .qb > :not(.hd), html:not(#_) .sec-05 .q-05 .qb .hd > :not(.tg) { transition: opacity .28s ease, transform .28s ease, filter .28s ease; }
     html:not(#_) .sec-05 .q-05 .qb.out > :not(.hd), html:not(#_) .sec-05 .q-05 .qb.out .hd > :not(.tg) { animation: none; opacity: 0; transform: translateY(6px); filter: blur(4px); }      /* (the unfold's fill held them at 1; it plays again as the next story comes in) */
     html:not(#_) .sec-05 .steps-05 .q-05 { touch-action: pan-y; }
+    /* 06: the product windows on the ramp (12.5, 13.5 and 15 were off it): counts and times 13, mono tags 12, rows 14, the trust
+       centre's name 16; "Report requested" above 16 is Light. An evidence item's title wraps instead of being cut (it is the point
+       of the row) */
+    html:not(#_) .sec-06 :is(.win-h .num, .win-f .num, .commits .t, .tc-id small) { font-size: 13px; }
+    html:not(#_) .sec-06 .row .rt .tag { font-size: 12px; }
+    html:not(#_) .sec-06 :is(.commits .m, .row .tx > span, .tc-b .fw span, .ctl .ci span, .tc-req li) { font-size: 14px; }
+    html:not(#_) .sec-06 .tc-id b { font-size: 16px; }
+    html:not(#_) .sec-06 .tc-req > b { font-weight: 300; }
+    html:not(#_) .sec-06 .row .tx > b { white-space: normal; overflow: visible; text-overflow: clip; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
