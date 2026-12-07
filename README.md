@@ -16,8 +16,8 @@ homepage/
 tokens/
   comp-ai-colours.css   brand colour tokens (reference; not linked by index.html yet)
 styleguide/             work in progress, see the banner in each file
-  layout.md             layout v0.1: spacing scale, margins, section heads
-  typography.md         type system v0.2: scale, roles, weights (implemented in index.html)
+  layout.md             layout v0.2: spacing scale, margins, section heads, breakpoints, phone and tablet
+  typography.md         type system v0.2: scale, roles, weights; phone and tablet sizes (implemented in index.html)
 ```
 
 ## Run it

@@ -78,7 +78,7 @@ House rules for the CSS:
 - `styleguide/typography.md`: type roles and sizes for desktop, tablet and phone.
   - The rule: Light 300 above 16 px, Book 400 at 16 px and below.
   - Mono only in eyebrows, labels and tertiary actions; never in the nav or buttons.
-- `styleguide/layout.md`: spacing scale, margins, section heads. On tablet and phone sections sit on a 96 px top and bottom rhythm.
+- `styleguide/layout.md`: spacing scale, margins, section heads, then breakpoints and the phone and tablet layouts (rhythm 96, what goes side by side from 800).
 - `tokens/comp-ai-colours.css`: brand colours.
   - On light sections the mint→cyan of the buttons leads, with greys rather than forced colour.
   - Red is used only for function (errors, risk).

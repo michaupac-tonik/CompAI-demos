@@ -109,24 +109,39 @@ Interactive states (inactive tabs and steps, hover) keep their own values. Label
 **Eyebrows** (27.11): mint (`--eyebrow`, #24FF63) on dark grounds, orange (`--eyebrow-light`, brand coral 040, #C12000,
 5.7:1 on the light grey, AA) on light ones.
 
-## Mobile (below 768, from 07.12)
+## Phone (767 and below, from 07.12)
 
-Derived from the 1920 sizes, not scaled: the larger the size, the harder it compresses; body stays.
-Set once as tokens (`--fs-*` and the sections' `--t-*`) in the MOBILE block at the end of the styles.
+The phone sizes are derived from the 1920 sizes, not scaled: the larger the size, the harder it compresses, and body stays.
+They are set once as tokens (`--fs-*` and the sections' `--t-*`) in a `(max-width: 767px)` query inside the MOBILE block,
+near the end of the styles.
 
-| Role | Desktop 1920 | Mobile |
-|---|---|---|
-| `display-xl` (hero, big quotes) | 68 | 40 |
-| `display-l` (section headings) | 53 | 34 |
-| `title-m` | 33 | 24 |
-| `lead-l` | 26 | 18 |
-| `lead-m`, `title-s` | 20 | 18 |
-| `body-m` | 16 | 16 |
-| `body-s` | 14 | 14 |
-| `eyebrow`, `label` (mono) | 13 | 13 |
+| Role | Desktop 1920 | Phone | Tablet 768 → 1023 |
+|---|---|---|---|
+| `display-xl` (hero, the big quotes in 03, 08, 09) | 68 | 40 | 46 → 53 |
+| `display-l` (section headings) | 53 | 34 | 36 → 42 |
+| `title-m` | 33 | 24 | 24 → 26 |
+| `lead-l` | 26 | 18 | 18 → 20 |
+| `lead-m`, `title-s` | 20 | 18 | 18 → 20 (same as `lead-l`) |
+| `body-m` (also buttons, nav and footer links) | 16 | 16 | 16 |
+| `body-s` | 13 (= `label-s`) | 13 | 13 |
+| `eyebrow`, `label-s` (mono) | 13 | 13 | 13 |
 
-Floors: body 14, meta 12, nothing under 12. Weight follows size as on desktop (Light above 16, Book at 16 and below).
-Rhythm: every section 96 top and bottom; side padding 16. Section head: eyebrow 12 above the heading, lead 20 under it, 48 to the body. 768-1023 still uses the sections' own sizes.
+- The floor is 13: nothing on the page is smaller.
+- Weight follows size as on desktop: Light 300 above 16, Book 400 at 16 and below. On tablet the leads and the 03 tab
+  titles are 18–20, so they are Light.
+- On the phone, 02's heading takes `display-l` (it was 33) and every eyebrow takes the one mono size, 13 (they were 14).
+
+## Tablet (768–1023, from 07.12)
+
+The tablet sizes sit between the phone's and the desktop's (the third column above). They slide linearly from 768 to
+1024, where they reach the desktop's 1280 values (53 / 42 / 26 / 20), so nothing jumps at 1024. They are set as tokens in
+the TABLET block, `(min-width: 768px) and (max-width: 1023px)`.
+
+- The hero headline, the big quotes (03, 08) and the 09 CTA line are `display-xl`.
+- 03's sentence is `display-l`, and the 09 subline is `lead-m`.
+- 02's stage names read as headings, as on desktop: `title-m`, sans Light. On the phone they are smaller.
+
+Section rhythm, margins and the side-by-side layouts are in `layout.md`.
 
 ## Changes on 27.11 (general fixes)
 
@@ -142,4 +157,4 @@ Rhythm: every section 96 top and bottom; side padding 16. Section head: eyebrow 
 - Weight: Book for text at 16 px and below (was Light only).
 - Mono: no longer in nav links and buttons; eyebrows get their own role (14 px, Book, +5%).
 - New roles: `title-m`, `title-s`, `body-s` (the half-step 14), `eyebrow`, `button`.
-- `menu-l` (mobile menu) waits for the mobile round.
+- `menu-l` (mobile menu) waits for the mobile round. (07.12: not needed. Below 1024 the menu uses the existing roles: groups `title-m` Light, column labels `label-s` mono, links `body-m`.)
