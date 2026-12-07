@@ -3282,6 +3282,10 @@
     /* 08 FAQ (Tablet 17): one column of two groups as it was; 96 top and bottom, 48 from the head to the questions */
     html:not(#_) #sec-08-faq { padding-top: 96px; padding-bottom: 96px; }
     html:not(#_) #sec-08-faq .sec-08-faq { margin-top: 48px; }      /* (the groups were 48 apart already) */
+    /* 09 CTA + footer (Tablet 18): the footer holds as it is (six groups, three by two); the CTA 96 top and bottom, its line and
+       the email form 480 wide (were 360: the line ran four short lines) */
+    html:not(#_) .sec-09 .cta-09 { padding-top: 96px; padding-bottom: 96px; }
+    html:not(#_) .sec-09 .cta-09-sub, html:not(#_) .sec-09 .cta-09-form { max-width: 480px; width: 100%; }
     /* the builder folds into the phone's accordion (Tablet 15: it was 880 tall open): one step open, the closed ones show the
        pick; the builder 48 under the steps, the presets 24 under the builder (Tablet 16: they were above it, as on a phone) */
     html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 1; margin-top: 48px; }
