@@ -2946,19 +2946,39 @@
     html:not(#_) .sec-03 .tabs.at-end { -webkit-mask-image: none; mask-image: none; }
   }
   @media (max-width: 767px) {
+    /* TYPE RAMP (mobile-skill method, 07.12), derived from the 1920 desktop sizes, not scaled: the larger the size, the harder it
+       compresses; body stays. 68 -> 40, 53 -> 34, 33 -> 24, 26 -> 18, 20 -> 18, 16 -> 16, 14 -> 14, mono 13 -> 13.
+       Floors: body 14, meta 12. The sections' own variables (--t-*) take the same steps */
+    :root { --fs-display-xl: 40px; --fs-display-l: 34px; --fs-title-m: 24px; --fs-lead-l: 18px; --fs-lead-m: 18px; --fs-title-s: 18px;
+      --fs-body-m: 16px; --fs-body-s: 14px; --fs-eyebrow: 13px; --fs-label-s: 13px; }
+    html:not(#_) :is(.sec-03, .sec-04, .sec-05, .sec-06, .sec-07, .sec-08, .sec-09) {
+      --t-display: 34px; --t-display-l: 34px; --t-display-m: 24px; --t-title: 24px; --t-lead: 18px; --t-lead-m: 18px; --t-body: 16px; --t-label: 13px; }
+    /* the roles the sections set by hand: eyebrows on the one mono size (were 14), 02's heading on display-l (was 33) */
+    html:not(#_) :is(h1 .kicker, .shift .eyebrow, .eyebrow-03, .eyebrow-04, .eyebrow-05, .eyebrow-06, .eyebrow-07, .sec-08-eyebrow) { font-size: var(--fs-eyebrow); }
+    html:not(#_) .shift h2, html:not(#_) .shift h2 > span { font-size: var(--fs-display-l); }
+    /* weight follows size (styleguide): leads at 18 are Light (were Book), the CTA's line at 16 is Book (was Light) */
+    html:not(#_) :is(.lead-04, .lead-05, .lead-06, .lead-07, .sec-08-lead, .sec-08-lead .sec-08-nb, .sec-03 .tb .n) { font-weight: 300; }
+    html:not(#_) .sec-09 .cta-09-sub { font-weight: 400; }
+    html:not(#_) .sec-03 .sent, html:not(#_) .sec-03 .sent .w { font-weight: 300; }
+    /* 03: the line over each tab's paragraph is a heading on desktop (title-m): title-m here too (was 18 Book) */
+    html:not(#_) .sec-03 .sd p:not(.ex), html:not(#_) .sec-03 .sd p:not(.ex) .w { font-size: var(--fs-title-m); line-height: 1.12; letter-spacing: -.03em; font-weight: 300; }
+    /* floors: nothing under 12 (labels in the mock-ups were 11 to 11.5) */
+    html:not(#_) :is(.site-nav .announce .tag, .board .ts, .board .t, .board .a, .board small, .who, .sec-04 em, .sec-04 .live,
+      .sec-05 .ann-05 span, .sec-05 .ann-05 small, .sec-05 .ann-05 i, .sec-05 .n, .sec-05 .tl, .sec-05 .sb span, .sec-06 em, .sec-06 button.try, .sec-06 button.live, .sec-06 .tc-req button.back) { font-size: 12px; }
+
     /* HERO, one screen: the print has the top of the screen, the text block sits at its foot (it started under the nav, over
        the print, and ran past the fold); the logo table follows below the fold */
     html:not(#_) .hero-inner { min-height: 0; grid-template-rows: auto auto; }
     html:not(#_) .hero-text { grid-row: 1; max-width: none; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end;
-      padding: calc(var(--bar, 44px) + 74px + 96px) 0 var(--sp-4); }
+      padding: calc(var(--bar, 44px) + 74px + 40px) 0 var(--sp-4); }
     html:not(#_) .logos-tbl { grid-row: 2; margin: 0 0 var(--sp-5); }
     html:not(#_) h1 .kicker { margin-bottom: 16px; }
-    html:not(#_) .hero-text .sub { margin-top: 16px; font-size: 17px; line-height: 1.4; }
-    /* two buttons side by side (were stacked, 108px); the rating under them; the frameworks line goes (05 and 08 name them) */
+    html:not(#_) .hero-text .sub { margin-top: 16px; font-size: var(--fs-lead-l); line-height: 1.4; }
+    /* two buttons side by side (were stacked, 108px); the rating and the frameworks line under them */
     html:not(#_) .hero .ctas { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--sp-3); }
     html:not(#_) .hero .ctas .btn { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 12px; }
     html:not(#_) .hero .ctas .g2-rating { flex: 1 1 100%; margin-top: 12px; }
-    html:not(#_) .hero-text .chip { display: none; }
+    html:not(#_) .hero-text .chip { margin-top: 16px; }
     /* the soft lift behind the type, on the first screen itself (the hero is taller than the screen now, so a gradient on the
        hero would sit under the logos); edge to edge */
     html:not(#_) .hero::after { background: linear-gradient(180deg, rgba(0,0,0,.85) 0, rgba(0,0,0,0) 130px); }
@@ -2976,12 +2996,14 @@
     html:not(#_) .lt-logo svg { height: calc(var(--lh, 22px) * .8); }
     html:not(#_) .lt-all { font-size: 13px; }
 
-    /* RHYTHM: one section padding on a phone (was 40/56 to 104/64, section by section) */
-    html:not(#_) :is(#sec-04, #sec-05, #sec-06, #sec-07, #sec-08-price, #sec-08-faq) { padding-top: 72px; padding-bottom: 72px; }
-    /* the three big quotes at one size, the hero headline's (were 53, 45 and 39 at 375) */
-    html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: clamp(36px, 11.7vw, 48px); }
-    html:not(#_) .quote-03 { padding-top: 88px; padding-bottom: 56px; }
-    html:not(#_) .quote-08 { padding-top: 88px; padding-bottom: 88px; }
+    /* RHYTHM (mobile-skill method, 07.12): desktop sections sit 104 + 104 apart at 1920; on a phone 56 + 56, one number for
+       every section (was 40/56 to 104/64, section by section) */
+    html:not(#_) :is(#sec-04, #sec-05, #sec-06, #sec-07, #sec-08-price, #sec-08-faq, .quote-08) { padding-top: 56px; padding-bottom: 56px; }
+    html:not(#_) .quote-03 { padding-top: 56px; padding-bottom: 40px; }      /* 03's own body follows straight on (24 more) */
+    html:not(#_) .sec-03 { padding-bottom: 56px; }
+    html:not(#_) .sec-09 .cta-09 { padding-top: 56px; padding-bottom: 56px; }
+    /* the hero headline and the three big quotes on display-xl */
+    html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
     /* the big quotes (03, 08, footer CTA): the second line ("— the work.") may wrap; the rule keeps a short fixed length */
     html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { width: auto; max-width: 100%; }

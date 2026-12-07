@@ -109,9 +109,24 @@ Interactive states (inactive tabs and steps, hover) keep their own values. Label
 **Eyebrows** (27.11): mint (`--eyebrow`, #24FF63) on dark grounds, orange (`--eyebrow-light`, brand coral 040, #C12000,
 5.7:1 on the light grey, AA) on light ones.
 
-## Mobile
+## Mobile (below 768, from 07.12)
 
-Not defined yet: below 1024 px the page still uses each section's own sizes. To be decided in a later round.
+Derived from the 1920 sizes, not scaled: the larger the size, the harder it compresses; body stays.
+Set once as tokens (`--fs-*` and the sections' `--t-*`) in the MOBILE block at the end of the styles.
+
+| Role | Desktop 1920 | Mobile |
+|---|---|---|
+| `display-xl` (hero, big quotes) | 68 | 40 |
+| `display-l` (section headings) | 53 | 34 |
+| `title-m` | 33 | 24 |
+| `lead-l` | 26 | 18 |
+| `lead-m`, `title-s` | 20 | 18 |
+| `body-m` | 16 | 16 |
+| `body-s` | 14 | 14 |
+| `eyebrow`, `label` (mono) | 13 | 13 |
+
+Floors: body 14, meta 12, nothing under 12. Weight follows size as on desktop (Light above 16, Book at 16 and below).
+Rhythm: every section 56 top and bottom; side padding 16. 768-1023 still uses the sections' own sizes.
 
 ## Changes on 27.11 (general fixes)
 
