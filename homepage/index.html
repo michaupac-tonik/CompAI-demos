@@ -3078,9 +3078,11 @@
     html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b { justify-self: stretch; justify-content: space-between; }
     html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b .sb { position: static; translate: none; }
     html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > span:not(.n) { text-wrap: pretty; }
-    /* 05: an open story spans the whole chart (in its own 109 px column the quote was cut and its link wrapped); it lies over the
-       other columns and closes as before */
-    html:not(#_) .sec-05 .col-05 .q-05.open { position: relative; z-index: 5; width: calc(300% + 16px); margin-left: calc(var(--s, 0) * -1 * (100% + 8px)); }
+    /* 05: the story cards live in the list, under their type (a script moves them out of the chart): folded away until Story
+       is tapped, then they unfold downwards under the description (on desktop they grow upwards over the bars) */
+    html:not(#_) .sec-05 .steps-05 li > .q-05 { grid-column: 1 / -1; display: none !important; width: auto; margin: 8px 0 0 !important; }
+    html:not(#_) .sec-05 .steps-05 li > .q-05.open { display: block !important; }      /* (html.v05-d sets block !important) */
+    html:not(#_) .sec-05 .bars-05 { padding-top: 0 !important; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
@@ -7186,6 +7188,19 @@
   const settle0 = settle; settle = () => { settle0(); centre(); };
   sec.querySelectorAll('.steps-05 li.has-st').forEach(li => { const b = li.querySelector('.sb'); if (b) li.style.setProperty('--sbw', Math.ceil(b.offsetWidth) + 'px'); });
   fit(); settle(); addEventListener('resize', () => { fit(); settle(); }); if (document.fonts) document.fonts.ready.then(() => { fit(); settle(); });
+})();
+</script>
+<script>
+/* mobile (below 768): 05's story cards sit in the list, under their customer type; back over their bars above that */
+(() => {
+  const sec = document.getElementById('sec-05'); if (!sec) return;
+  const steps = [...sec.querySelectorAll('.steps-05 li')], cols = [...sec.querySelectorAll('.col-05')];
+  const cards = [...sec.querySelectorAll('.q-05[data-q]')].map(card => { const col = card.closest('.col-05'); return { card, col, next: card.nextSibling, li: steps[cols.indexOf(col)] }; });
+  const mq = matchMedia('(max-width: 767px)');
+  const place = () => cards.forEach(c => { if (!c.li) return;
+    if (mq.matches) { if (c.card.parentElement !== c.li) c.li.append(c.card); }
+    else if (c.card.parentElement !== c.col) c.col.insertBefore(c.card, c.next && c.next.parentNode === c.col ? c.next : null); });
+  place(); mq.addEventListener('change', () => { place(); dispatchEvent(new Event('resize')); });
 })();
 </script>
 <script>
