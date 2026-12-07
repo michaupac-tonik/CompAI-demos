@@ -30,6 +30,7 @@ python3 -m http.server 8800 --directory homepage
 | [`styleguide.md`](styleguide.md) | Colour, grounds, corners (Sharp / Rounded), actions, focus, motion; points to the type and layout specs |
 | [`assets.md`](assets.md) | Fonts and licensing, images, the shape data behind the prints, scripts, what a production build needs |
 | [`open-questions.md`](open-questions.md) | Decisions and content Comp AI still owes, links to wire, what is missing, known issues |
+| [`tools.md`](tools.md) | The fingerprint (Blend) tools in `tools/` and the map of the current trycomp.ai in `sitemap/` |
 
 Related, outside this folder:
 
@@ -91,4 +92,7 @@ handoff/
   styleguide.md        colour, corners, actions, focus, motion
   assets.md            fonts, images, data, dependencies
   open-questions.md    decisions, missing content, known issues
+  tools.md             the Blend tools and the current-site map
+  tools/               morph studio, press tuner, style generator (single files + sources)
+  sitemap/             map of the current trycomp.ai (29 templates, 264 URLs)
 ```

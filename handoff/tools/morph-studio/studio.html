@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blend morph studio</title>
+<!--
+  Studio przejść odcisku: kształt A przechodzi w B (i dalej) po najechaniu na środek odcisku,
+  z tymi samymi interakcjami co hero (nacisk kursora, heat map, smuga, ruch w tle, powrót po 3 s,
+  ripple na dotyk, intro „docisk”). Silnik to kopia rysowania i pętli z homepage/index.html (the hero engine);
+  parametry czytane są z panelu zamiast ze stałych. Eksport: shapes-phase.js w formacie, który czyta hero.
+
+  Źródło: handoff/tools/morph-studio/studio.html (ładuje shapes-phase.js z hero).
+  Wersja do wysyłki: python3 handoff/tools/morph-studio/build.py -> handoff/tools/comp-ai-morph-studio.html
+-->
+<style>
+  :root {
+    --stage: #000;
+    --panel: #0f0f0f;
+    --line: rgba(255, 255, 255, .10);
+    --ink: #fff;
+    --muted: rgba(255, 255, 255, .55);
+    --faint: rgba(255, 255, 255, .28);
+    --accent: #24ff63;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--stage); color: var(--ink); font: 13px/1.4 var(--sans); display: grid; grid-template-columns: 1fr 380px; overflow: hidden; }
+  @media (max-width: 860px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; } }
+
+  .stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; background: #000; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; gap: 16px; color: var(--muted);
+    font: 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
+  .hud span:last-child { text-align: right; }
+  .stage.drop::after { content: "Upuść plik, żeby dodać kształt do biblioteki"; position: absolute; inset: 16px; border: 1.5px dashed var(--accent); border-radius: 12px;
+    display: grid; place-items: center; color: var(--accent); background: rgba(0, 0, 0, .6); font: 13px var(--mono); pointer-events: none; }
+
+  aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+  @media (max-width: 860px) { aside { border-left: 0; border-top: 1px solid var(--line); } }
+  .head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .head h1 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select { font: 12px var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--muted); }
+  button.primary { background: var(--ink); color: #000; border-color: var(--ink); }
+  select { width: 100%; min-width: 0; padding: 5px 6px; background: #0f0f0f; }
+  label.check { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); cursor: pointer; user-select: none; }
+  label.check input { accent-color: var(--accent); }
+  .toast { color: var(--accent); font-size: 12px; min-height: 16px; margin-top: 6px; }
+
+  section { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  section h2, details summary { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  details summary { cursor: pointer; margin: 0; padding: 14px 16px; }
+  details[open] summary { border-bottom: 1px solid var(--line); }
+  .note { color: var(--faint); font-size: 11.5px; margin: 8px 0 4px; }
+
+  .slots, .lib { display: grid; gap: 6px; margin-bottom: 10px; }
+  .slot, .item { display: grid; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; border: 1px solid var(--line); border-radius: 8px; }
+  .slot { grid-template-columns: 22px 44px 1fr auto auto; }
+  .item { grid-template-columns: 44px 1fr auto; }
+  .slot.cur { border-color: var(--accent); }
+  .badge { font: 600 13px var(--mono); text-align: center; color: var(--muted); }
+  .slot.cur .badge { color: var(--accent); }
+  .thumb { width: 44px; border-radius: 4px; display: block; }
+  .col { min-width: 0; display: grid; gap: 3px; }
+  .col small, .item small { color: var(--faint); font-size: 11px; }
+  .item .name { font: 12px var(--mono); overflow-wrap: anywhere; }
+  .slot button, .item button { padding: 4px 8px; }
+  .x { color: var(--muted); }
+
+  .param { margin: 12px 0; }
+  .param .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .param .name { font-family: var(--mono); font-size: 12px; }
+  .param .name.changed::after { content: " •"; color: var(--accent); }
+  .param input[type=number] { width: 72px; font: 12px var(--mono); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; text-align: right; }
+  .param .hint { color: var(--faint); font-size: 11.5px; margin: 2px 0 4px; }
+  .param input[type=range] { width: 100%; accent-color: var(--ink); margin: 0; }
+  .group { padding: 4px 16px 6px; border-bottom: 1px solid var(--line); }
+  .group h3 { margin: 12px 0 0; font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: .06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="print" role="img" aria-label="Odcisk palca z rombów. Najechanie na środek zmienia kształt."></canvas>
+  <div class="hud"><span id="label">A</span><span>Najedź na środek odcisku · po spoczynku kursora wraca do A</span></div>
+</div>
+<aside>
+  <div class="head">
+    <h1>Blend · studio przejść</h1>
+    <div class="row">
+      <button id="play" class="primary">Pokaż przejście</button>
+      <button id="toA">Wróć do A</button>
+      <button id="intro">Intro</button>
+      <button id="pause" aria-pressed="false">Pauza ruchu</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="export">Pobierz shapes-phase.js</button>
+      <button id="copy">Kopiuj parametry</button>
+    </div>
+    <label class="check"><input type="checkbox" id="colour" checked> Kolory i heat map jak w hero</label>
+    <label class="check"><input type="checkbox" id="frame"> Kadr jak w hero (odcisk z prawej, linie wychodzą poza ekran)</label>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <section>
+    <h2>Przejście</h2>
+    <div class="slots" id="slots"></div>
+    <div class="row"><button id="addSlot">+ Kolejny kształt</button></div>
+    <p class="note">A to kształt startowy. Najechanie kursorem na środek odcisku przechodzi do następnego kształtu (A → B → … → A). Po chwili spoczynku kursora odcisk puszcza i wraca do A. Na dotyk przejście rusza od miejsca dotknięcia.</p>
+  </section>
+
+  <section>
+    <h2>Biblioteka kształtów</h2>
+    <div class="lib" id="lib"></div>
+    <div class="row"><button id="add">Dodaj pliki…</button></div>
+    <input type="file" id="file" accept=".svg,.png,.jpg,.jpeg,.webp,.json,image/svg+xml,image/png,image/jpeg,image/webp,application/json" multiple hidden>
+    <p class="note">Kształt .blend.json z generatora stylu albo SVG, PNG, JPG, WebP z odciskiem: jasne linie na ciemnym tle (albo ciemne na jasnym, albo na przezroczystym). Najlepiej cała ramka z Figmy, w proporcjach jak 6d/7b/8b (ok. 1480 × 1891). Plik możesz też upuścić na podgląd. Dodane kształty zostają w tej przeglądarce.</p>
+  </section>
+
+  <details id="paramsBox">
+    <summary>Parametry ruchu (wartości z hero)</summary>
+    <div id="params"></div>
+    <div class="row" style="padding:12px 16px 16px"><button id="reset">Przywróć wartości z hero</button></div>
+  </details>
+</aside>
+<script src="../../../homepage/assets/js/shapes-phase.js"></script>
+<script>
+(() => {
+  const D = window.BLEND_FIELDS;
+  const $ = id => document.getElementById(id);
+  if (!D) {
+    $('stage').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.55);padding:24px;text-align:center">' +
+      'Brak danych kształtów (shapes-phase.js). Otwórz handoff/tools/comp-ai-morph-studio.html albo uruchom studio przez lokalny serwer z katalogu głównego repo.</p>';
+    return;
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toast = msg => { const t = $('toast'); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => t.textContent = '', 3200); };
+
+  // ---- parameters: defaults = homepage/index.html (the hero engine) ---------------------------
+  const PARAMS = [
+    ['Przejście', [
+      ['SPEED', 3.3, .3, 6, .1, 'prędkość fali od punktu wejścia'],
+      ['LOCAL', 2300, 200, 4000, 50, 'czas przepływu linii w jednym miejscu (ms)'],
+      ['SWELL', .94, 0, 1, .01, 'wypychanie linii przez falę'],
+      ['HOVER_ZONE', .5, .1, 1, .05, 'strefa środka, która wyzwala przejście (część wielkości odcisku)'],
+      ['REST_MS', 3000, 500, 10000, 100, 'po ilu ms spoczynku kursora odcisk puszcza i wraca do A'],
+    ]],
+    ['Nacisk', [
+      ['P_RADIUS', 180, 100, 800, 10, 'zasięg nacisku nad odciskiem'],
+      ['P_REACH', .75, 0, 1.5, .05, 'poszerzenie nacisku, gdy kursor jest daleko'],
+      ['P_DENSE', .24, 0, 1, .01, 'zagęszczenie linii'],
+      ['P_SPREAD', .3, 0, .6, .01, 'rozlanie (poszerzenie) linii'],
+      ['P_SPILL', 1.5, 0, 1.5, .05, 'wychodzenie linii poza kontur'],
+      ['P_CRISP', .2, 0, .9, .01, 'zwartość krawędzi linii pod naciskiem'],
+      ['P_EDGE', 5.1, 0, 6, .1, 'jak daleko sięga krawędź odcisku'],
+      ['GRAVITY', .24, 0, .3, .005, 'ściąganie rombów do kursora'],
+    ]],
+    ['Druga strona odcisku', [
+      ['LIFT_W', .25, 0, .3, .01, 'chudnięcie linii przy każdym nacisku'],
+      ['LIFT_M', .35, 0, 1, .01, 'wygaszanie przy każdym nacisku'],
+      ['FAR_FROM', 120, 0, 1500, 10, 'od jakiej odległości kursora rusza mocne wygaszanie'],
+      ['FAR_TO', 640, 200, 3000, 10, 'przy jakiej odległości jest pełne'],
+      ['FAR_W', .29, 0, .8, .01, 'chudnięcie linii po przeciwnej stronie'],
+      ['FAR_M', .47, 0, 1, .01, 'wygaszanie przeciwnej strony (1 = znika)'],
+    ]],
+    ['Smuga', [
+      ['TRAIL', 260, 0, 800, 10, 'jak daleko odcisk jest ciągnięty za kursorem'],
+      ['TRAIL_SIZE', .38, 0, 1, .01, 'wielkość kropek smugi'],
+    ]],
+    ['Dynamika', [
+      ['P_IN', .27, .01, .5, .01, 'tempo narastania nacisku'],
+      ['P_OUT', .03, .01, .5, .01, 'tempo puszczania nacisku'],
+      ['P_FOLLOW', .71, .02, 1, .01, 'jak blisko nacisk podąża za kursorem'],
+    ]],
+    ['Bezczynność', [
+      ['AMBIENT', .42, 0, 1, .01, 'siła wolnego nacisku, gdy nikt nie wskazuje'],
+      ['IDLE_MS', 2600, 0, 10000, 100, 'po ilu ms bez kursora rusza ruch w tle'],
+      ['GRAD_AMP', .14, 0, .5, .01, 'jak daleko dryfuje gradient w bezczynności'],
+      ['GRAD_PERIOD', 14, 2, 60, 1, 'sekundy na jeden przebieg dryfu'],
+    ]],
+  ];
+  const DEF = {}, T = {};
+  PARAMS.forEach(([, list]) => list.forEach(([k, v]) => { DEF[k] = v; T[k] = v; }));
+
+  // ---- shape data ------------------------------------------------------------------------------
+  const dec = (b64, Ty) => { const s = atob(b64), u = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Ty(u.buffer); };
+  const N = D.pts.length / 2, TAU = 2 * Math.PI;
+  const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const encI16 = a => b64(new Uint8Array(Int16Array.from(a, v => Math.max(-32000, Math.min(32000, Math.round(v * 1000)))).buffer));
+  const encU8 = a => b64(Uint8Array.from(a, v => Math.round(Math.max(0, Math.min(1, v)) * 255)));
+  const A = (D.pts[2] - D.pts[0]) / 2, key = (i, j) => i * 4096 + j, idx = new Map();
+  for (let n = 0; n < N; n++) idx.set(key(Math.round(D.pts[2*n] / A), Math.round(D.pts[2*n+1] / A)), n);
+  const diag = new Int32Array(4 * N).fill(-1);
+  for (let n = 0; n < N; n++) {
+    const i = Math.round(D.pts[2*n] / A), j = Math.round(D.pts[2*n+1] / A);
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b], k) => { const v = idx.get(key(i + a, j + b)); if (v !== undefined) diag[4*n + k] = v; });
+  }
+  // axis neighbours two steps away (same distance on the 45° lattice as the diagonal ones)
+  const axn = new Int32Array(4 * N).fill(-1);
+  for (let n = 0; n < N; n++) {
+    const i = Math.round(D.pts[2*n] / A), j = Math.round(D.pts[2*n+1] / A);
+    [[2, 0], [-2, 0], [0, 2], [0, -2]].forEach(([a, b], k) => { const v = idx.get(key(i + a, j + b)); if (v !== undefined) axn[4*n + k] = v; });
+  }
+  const near = (x, y) => {
+    let i = Math.round(x / A), j = Math.round(y / A);
+    if ((((i + j) % 2) + 2) % 2) { const fx = x / A - i, fy = y / A - j;
+      if (Math.abs(fx) > Math.abs(fy)) i += fx > 0 ? 1 : -1; else j += fy > 0 ? 1 : -1; }
+    const v = idx.get(key(i, j)); return v === undefined ? -1 : v;
+  };
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  // decode the fields, then the halo (for spilling past the outline) and the centre (hover zone)
+  function prep(S) {
+    const c = Float32Array.from(dec(S.enc.c, Int16Array), v => v / 1000);
+    const f = S.enc.f ? Float32Array.from(dec(S.enc.f, Int16Array), v => v / 1000) : new Float32Array(N);
+    Object.assign(S, { b: c.map((v, i) => v - f[i]), f,
+      w: Float32Array.from(dec(S.enc.w, Uint8Array), v => v / 255), m: Float32Array.from(dec(S.enc.m, Uint8Array), v => v / 255) });
+    let h = S.m.slice();
+    for (let it = 0; it < 9; it++) {
+      const nx = h.slice();
+      for (let n = 0; n < N; n++) for (let k = 0; k < 4; k++) { const v = diag[4*n + k]; if (v >= 0 && h[v] * .86 > nx[n]) nx[n] = h[v] * .86; }
+      h = nx;
+    }
+    S.h = h;
+    let sx = 0, sy = 0, n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < N; i++) if (S.m[i] > .3) { const x = D.pts[2*i], y = D.pts[2*i+1];
+      sx += x; sy += y; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    Object.assign(S, n ? { cx: sx / n, cy: sy / n, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 } : { cx: D.W / 2, cy: D.H / 2, rx: 300, ry: 400 });
+    return S;
+  }
+  // library: the three prints from Figma (frame 264:499) are built in, exact fields from the generator
+  const NAMES = { '6d': ['6d · smukły kontur', 'blend-v14-shape-6d-slim'], '7b': ['7b · ciasny hak', 'blend-v14-shape-7b-tight-hook'], '8b': ['8b · ciasny hak', 'blend-v14-shape-8b-tight-hook'] };
+  const LIB = D.order.map(k => ({ key: k, name: (NAMES[k] || [k])[0], sub: (NAMES[k] || [, 'wbudowany'])[1], builtin: true,
+    enc: { c: D.c[k], f: D.f[k], w: D.w[k], m: D.m[k] } }));
+  const STORE = 'blend-morph-studio-v1';
+  let seq = D.order.slice(0, 2), mono = false, heroFrame = false;
+  try {
+    const st = JSON.parse(localStorage.getItem(STORE) || '{}');
+    (st.custom || []).forEach(c => LIB.push({ key: c.key, name: c.name, sub: c.key[0] === 'g' ? 'z generatora stylu' : 'własny plik', builtin: false, enc: c.enc }));
+    Object.keys(DEF).forEach(k => { if (st.T && Number.isFinite(st.T[k])) T[k] = st.T[k]; });
+    if (Array.isArray(st.seq) && st.seq.length >= 2) seq = st.seq;
+    mono = !!st.mono; heroFrame = !!st.heroFrame;
+  } catch (e) {}
+  LIB.forEach(prep);
+  const lib = k => LIB.find(S => S.key === k);
+  seq = seq.map(k => lib(k) ? k : LIB[0].key);
+  let saveFailed = false;
+  const save = () => {
+    try { localStorage.setItem(STORE, JSON.stringify({ T, seq, mono, heroFrame,
+      custom: LIB.filter(S => !S.builtin).map(S => ({ key: S.key, name: S.name, enc: S.enc })) })); saveFailed = false; }
+    catch (e) { saveFailed = true; }
+  };
+
+  // ---- engine: copied from the hero; F = the shapes in the sequence, cur = index into F ------------
+  const cvs = $('print'), ctx = cvs.getContext('2d'), stage = $('stage');
+  const Cf = new Float32Array(N), Wf = new Float32Array(N), Mf = new Float32Array(N), Hf = new Float32Array(N), Dr = new Uint8Array(N), Xs = new Float32Array(N), Ys = new Float32Array(N), Hs = new Float32Array(N);
+  const BASE_TOP = [36,255,99], BASE_BOT = [0,255,238], WARM = [[241,188,55], [245,56,14]];
+  const Y_BANDS = 28, WARM_STEPS = 8, DIM_STEPS = 3;
+  const mix = (a, b, u) => a.map((v, i) => Math.round(v + (b[i] - v) * u));
+  const colourOf = (band, heat) => {        // heat: -DIM_STEPS..WARM_STEPS
+    if (mono) return '#fff';
+    let c = mix(BASE_TOP, BASE_BOT, band / (Y_BANDS - 1));
+    if (heat > 0) { const u = heat / WARM_STEPS; c = u < .6 ? mix(c, WARM[0], u / .6) : mix(WARM[0], WARM[1], (u - .6) / .4); }
+    else if (heat < 0) c = c.map(v => Math.round(v * (1 - .16 * -heat)));
+    return `rgb(${c.join(',')})`;
+  };
+  const PAL = new Map(), paths = new Map();
+  const pathFor = (band, heat) => { if (mono) band = heat = 0; const k = band * 32 + heat + DIM_STEPS; let P = paths.get(k);
+    if (!P) { P = new Path2D(); paths.set(k, P); if (!PAL.has(k)) PAL.set(k, colourOf(band, heat)); } return P; };
+  const jit = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const h = Math.sin(D.pts[2*i] * 0.9285 + D.pts[2*i+1] * 5.5881) * 43758.5453; jit[i] = (h - Math.floor(h)) * 2 - 1; }
+
+  let F = seq.map(lib), cur = 0;
+
+  // intro (press-in from black) is built from shape A, so it is rebuilt when A changes
+  const dC = new Float32Array(N), dP = new Float32Array(N);
+  let CX = 0, CY = 0, PMAX = 0;
+  const INTRO_LEN = 3.5;
+  let introT0 = performance.now(), introOn = !reduced;
+  function setupIntro() {
+    const S0 = F[0]; CX = S0.cx; CY = S0.cy - S0.ry * .28;
+    let RMAX = 0;
+    for (let i = 0; i < N; i++) { dC[i] = Math.hypot(D.pts[2*i] - CX, D.pts[2*i+1] - CY); if (S0.m[i] > .05 && dC[i] > RMAX) RMAX = dC[i]; }
+    const med = a => { a.sort((x, y) => x - y); return a[a.length >> 1] || 0; };
+    const grads = [], dirs = [];
+    for (let n = 0; n < N; n++) { if (S0.m[n] < .6) continue; const a = diag[4*n], c2 = diag[4*n + 1];
+      if (a < 0 || c2 < 0) continue;
+      const db1 = S0.b[a] - S0.b[n], db2 = S0.b[c2] - S0.b[n];
+      grads.push(Math.hypot(db1, db2) / (A * Math.SQRT2)); dirs.push(Math.sign(db1 * (dC[a] - dC[n]) + db2 * (dC[c2] - dC[n]))); }
+    const LINE = 1 / (med(grads) || 1), SGN = med(dirs) < 0 ? -1 : 1;
+    const PRESS_LINES = .6, PRESS_SIL = .4, PRESS_WOBBLE = .12;
+    const BINS = 96, ext = new Float32Array(BINS);
+    const angOf = i => Math.atan2(D.pts[2*i+1] - CY, D.pts[2*i] - CX);
+    for (let i = 0; i < N; i++) if (S0.m[i] > .3) { const k = Math.floor((angOf(i) / TAU + .5) * BINS) % BINS; if (dC[i] > ext[k]) ext[k] = dC[i]; }
+    const extS = ext.map((_, k) => { let s = 0, n = 0; for (let j = -4; j <= 4; j++) { const v = ext[(k + j + BINS) % BINS]; if (v > 0) { s += v; n++; } } return n ? s / n : RMAX; });
+    let core = 0; for (let i = 1; i < N; i++) if (dC[i] < dC[core]) core = i;
+    PMAX = 0;
+    for (let i = 0; i < N; i++) {
+      const a = angOf(i), u = (a / TAU + .5) * BINS, k0 = Math.floor(u) % BINS, fr = u - Math.floor(u);
+      const e = extS[k0] * (1 - fr) + extS[(k0 + 1) % BINS] * fr;
+      const sil = dC[i] / Math.max(e, 60) * RMAX;
+      const lines = Math.max(0, SGN * (S0.b[i] - S0.b[core])) * LINE;
+      const wob = 1 + PRESS_WOBBLE * (Math.sin(3 * a + 1.3) + .6 * Math.sin(5 * a + .4) + .4 * Math.sin(8 * a + 2.1));
+      dP[i] = (PRESS_LINES * Math.min(lines, sil * 1.6) + PRESS_SIL * sil) * wob;
+      if (S0.m[i] > .05 && dP[i] > PMAX) PMAX = dP[i];
+    }
+  }
+
+  const copy = s => ({ b: s.b.slice(), f: s.f.slice(), w: s.w.slice(), m: s.m.slice(), h: s.h.slice() });
+  const shown = copy(F[0]);
+  let from = copy(shown), to = { ...F[0], shift: 0 };
+  const dist = new Float32Array(N);
+  let t0 = -1, tEnd = 0;
+  const press = { x: D.W / 2, y: D.H / 2, tx: D.W / 2, ty: D.H / 2, amt: 0, target: 0, force: 1 };
+  const busy = () => t0 >= 0 && performance.now() < tEnd;
+  const SPEED = () => reduced ? 1e9 : T.SPEED, LOCAL = () => reduced ? 300 : T.LOCAL, SWELL = () => reduced ? 0 : T.SWELL;
+
+  function bestShift(a, b) {
+    const diffs = [];
+    for (let i = 0; i < N; i += 3) if (a.m[i] > .3 || b.m[i] > .3) diffs.push(a.b[i] - b.b[i]);
+    diffs.sort((x, y) => x - y);
+    return Math.round(diffs[diffs.length >> 1] || 0);
+  }
+  function morph(px, py, to_ = (cur + 1) % F.length) {
+    from = copy(shown);
+    cur = to_;
+    const Tg = F[cur];
+    to = { ...Tg, shift: bestShift(from, Tg) };
+    let max = 0;
+    for (let i = 0; i < N; i++) { const d = Math.hypot(D.pts[2*i] - px, D.pts[2*i+1] - py); dist[i] = d; if (d > max) max = d; }
+    t0 = performance.now(); tEnd = t0 + max / SPEED() + LOCAL();
+    showLabel(); markSlots();
+    kick();
+  }
+
+  // placement: whole print centred, or the hero's own framing (right of the type, larger than the screen)
+  const view = { k: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
+  function place() {
+    const r = cvs.getBoundingClientRect(); view.w = r.width; view.h = r.height;
+    view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cvs.width = Math.round(view.w * view.dpr); cvs.height = Math.round(view.h * view.dpr);
+    const S = F[0], coreX = S.cx, coreY = S.cy - S.ry * .28;
+    if (!heroFrame) {
+      view.k = Math.min(view.w / D.W, (view.h - 40) / D.H) * .94;
+      view.ox = (view.w - D.W * view.k) / 2; view.oy = (view.h - 40 - D.H * view.k) / 2;
+    } else if (view.w >= 1024) {
+      view.k = Math.max(.6, Math.min(view.w / 1440, view.h / 900));
+      view.ox = view.w * (.742 + Math.max(0, Math.min(1, (1440 - view.w) / 416)) * .1) - coreX * view.k;
+      view.oy = view.h * .44 - coreY * view.k;
+    } else if (view.w > 600) {
+      view.k = Math.max(.62, view.w / 1440 * 1.15);
+      view.ox = view.w * .7 - coreX * view.k;
+      view.oy = view.h * .3 - coreY * view.k;
+    } else {
+      view.k = Math.max(.5, view.w / 1440 * 1.6);
+      view.ox = view.w * .62 - coreX * view.k;
+      view.oy = view.h * .2 - coreY * view.k;
+    }
+  }
+  const toShape = (cx, cy) => { const r = cvs.getBoundingClientRect();
+    return [(cx - r.left - view.ox) / view.k, (cy - r.top - view.oy) / view.k]; };
+  const dmd = (P, x, y, hh) => { P.moveTo(x, y - hh); P.lineTo(x + hh, y); P.lineTo(x, y + hh); P.lineTo(x - hh, y); P.closePath(); };
+
+  function draw(now) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+    ctx.setTransform(view.k * view.dpr, 0, 0, view.k * view.dpr, view.ox * view.dpr, view.oy * view.dpr);
+    paths.clear(); Dr.fill(0);
+    const ga = T.GRAD_AMP * gradAmt, gph = gradT / T.GRAD_PERIOD * TAU;
+    const bandOf = (x, y) => { const sx = (x * view.k + view.ox) / view.w, sy = (y * view.k + view.oy) / view.h;
+      const g = sy + ga * Math.sin(TAU * (.55 * sx + .35 * sy) - gph) + ga * .5 * Math.sin(TAU * (.2 * sx - .6 * sy) - gph * .6 + 1.7);
+      return Math.max(0, Math.min(Y_BANDS - 1, Math.floor(g * Y_BANDS))); };
+    const r = D.round, hmax = D.hmax, hmin = D.hmin, active = t0 >= 0 && now < tEnd;
+    const pa = press.amt * press.force * (introOn ? smooth(.15, 1.4, (now - introT0) / 1000) : 1);
+    const d0 = Math.hypot(press.x - D.W / 2, press.y - D.H / 2);
+    const R = T.P_RADIUS + T.P_REACH * Math.max(0, d0 - T.P_RADIUS), pr2 = R * R;
+    const far = smooth(T.FAR_FROM, Math.max(T.FAR_FROM + 1, T.FAR_TO), d0) * pa;
+    const qNear = Math.exp(-Math.pow(Math.max(0, d0 - 560), 2) / pr2);
+    const it = (now - introT0) / 1000, ik = introOn && it < INTRO_LEN;
+    const cull = ik ? .5 : hmin;
+    const frontR = 30 + (1 - Math.pow(1 - Math.min(1, it / 3.0), 2)) * (PMAX + 300), inkFade = 1 - smooth(2.0, 3.4, it);
+    const SPD = SPEED(), LOC = LOCAL(), SWL = SWELL();
+    for (let i = 0; i < N; i++) {
+      let b, f, w, m, hl, swell = 0;
+      if (active) {
+        const t = ease(Math.min(1, Math.max(0, (now - t0 - dist[i] / SPD) / LOC)));
+        b = from.b[i] + (to.b[i] + to.shift - from.b[i]) * t;
+        const zx = (1 - t) * Math.cos(TAU * from.f[i]) + t * Math.cos(TAU * to.f[i]);
+        const zy = (1 - t) * Math.sin(TAU * from.f[i]) + t * Math.sin(TAU * to.f[i]);
+        f = Math.atan2(zy, zx) / TAU;
+        w = from.w[i] + (to.w[i] - from.w[i]) * t;
+        m = from.m[i] + (to.m[i] - from.m[i]) * t;
+        hl = from.h[i] + (to.h[i] - from.h[i]) * t;
+        swell = SWL * Math.sin(Math.PI * t);
+        shown.b[i] = b; shown.f[i] = f; shown.w[i] = w; shown.m[i] = m; shown.h[i] = hl;
+      } else {
+        b = shown.b[i] = to.b[i] + to.shift; f = shown.f[i] = to.f[i];
+        w = shown.w[i] = to.w[i]; m = shown.m[i] = to.m[i]; hl = shown.h[i] = to.h[i];
+      }
+      let c = b + f;
+      Mf[i] = 0;
+      let x = D.pts[2*i], y = D.pts[2*i+1];
+      let rv = 1;
+      if (ik) {
+        const d = dC[i], e = frontR - dP[i], bump = Math.exp(-Math.pow((e - 50) / 120, 2)) * inkFade;
+        rv = smooth(-30, 120, e);
+        w = Math.min(.92, w + .34 * bump);
+        m = Math.max(m * rv, hl * .85 * bump);
+        const push = 14 * bump / Math.max(d, 1); x += (x - CX) * push; y += (y - CY) * push;
+      }
+      if (hl < .01) continue;
+      let p = 0, q = 0, away = 0, g = 0;
+      if (pa > .001) {
+        const dx = x - press.x, dy = y - press.y;
+        q = Math.min(1, Math.exp(-(dx * dx + dy * dy) / pr2) / qNear);
+        p = pa * q;
+        away = 1 - q;
+        w = Math.min(.9, w + T.P_SPREAD * p) - T.LIFT_W * pa * away - T.FAR_W * far * away;
+        m = (1 - Math.pow(1 - m, 1 + T.P_EDGE * p)) * (1 - T.LIFT_M * pa * away * (1 - m * m));
+        m *= 1 - T.FAR_M * far * Math.pow(away, 1.6);
+        m = Math.max(m, hl * T.P_SPILL * p * p);
+        c = b * (1 + T.P_DENSE * p) + f;
+        g = T.GRAVITY * p * Math.min(1, T.P_RADIUS / R);
+        x -= dx * g; y -= dy * g;
+      }
+      const heat = p > .04 ? Math.round(Math.min(1, p * 1.15) * WARM_STEPS) : -Math.round(pa * away * DIM_STEPS);
+      Cf[i] = c - swell; Wf[i] = w; Mf[i] = m; Hf[i] = heat;
+      if (m < .01) continue;
+      const v = .5 + .5 * Math.cos(TAU * (c - swell));
+      const soft = 1 - T.P_CRISP * p;
+      let s = smooth(1 - w - .34 * soft, 1 - w + .30 * soft, v) * Math.max(m, 0);
+      s *= 1 + .12 * jit[i] * (1 - s);
+      const h = hmax * s * rv;
+      if (h < cull) continue;
+      const room = (A - r - .6) * (1 - 1.5 * g);
+      let hh = Math.max(Math.min(h - r, room), .4);
+      for (let k2 = 0; k2 < 8; k2++) { const nb = k2 < 4 ? diag[4*i + k2] : axn[4*i + k2 - 4];
+        if (nb >= 0 && Dr[nb]) hh = Math.min(hh, Math.abs(Xs[nb] - x) + Math.abs(Ys[nb] - y) - Hs[nb] - r - 1); }
+      if (hh < .5) continue;
+      dmd(pathFor(bandOf(x, y), heat), x, y, hh); Dr[i] = 1; Xs[i] = x; Ys[i] = y; Hs[i] = hh + r;
+    }
+    if (pa > .001 && T.TRAIL > 0) {
+      const L = T.TRAIL * pa;
+      for (let i = 0; i < N; i++) {
+        if (Mf[i] > .45 || Dr[i]) continue;
+        let x = D.pts[2*i], y = D.pts[2*i+1];
+        { const dx = x - press.x, dy = y - press.y;
+          const g = T.GRAVITY * pa * Math.min(1, Math.exp(-(dx * dx + dy * dy) / pr2) / qNear) * Math.min(1, T.P_RADIUS / R);
+          x -= dx * g; y -= dy * g; }
+        let ux = press.x - x, uy = press.y - y; const ul = Math.hypot(ux, uy);
+        if (ul < 1) continue; ux /= ul; uy /= ul;
+        for (let k = 1; k <= 4; k++) {
+          const j = near(x - ux * L * k / 4, y - uy * L * k / 4);
+          if (j < 0 || Mf[j] < .35) continue;
+          const v = .5 + .5 * Math.cos(TAU * Cf[j]);
+          const s = smooth(1 - Wf[j] - .34, 1 - Wf[j] + .30, v) * Mf[j];
+          const h = hmax * T.TRAIL_SIZE * s * (1 - (k - 1) / 4) * pa * (1 - Mf[i]);
+          if (h > .9) {
+            const hd = Math.min(h - r, 3.2) + r;
+            let clear = true;
+            for (let k2 = 0; k2 < 8 && clear; k2++) { const nb = k2 < 4 ? diag[4*i + k2] : axn[4*i + k2 - 4];
+              if (nb >= 0 && Dr[nb] && Math.abs(Xs[nb] - x) + Math.abs(Ys[nb] - y) < Hs[nb] + hd + 1.5) clear = false; }
+            if (clear) { dmd(pathFor(bandOf(x, y), Hf[j]), x, y, Math.max(hd - r, .35)); Dr[i] = 1; Xs[i] = x; Ys[i] = y; Hs[i] = hd; }
+          }
+          break;
+        }
+      }
+    }
+    ctx.lineWidth = 2 * r; ctx.lineJoin = 'round';
+    for (const [k, P] of paths) { ctx.fillStyle = ctx.strokeStyle = PAL.get(k); ctx.fill(P); ctx.stroke(P); }
+  }
+
+  // ---- loop: pointer press, ambient drift, morph (same rules as the hero) ----------------------
+  let paused = reduced;
+  let raf = 0, visible = true, lastPointer = -1e9, ambientT = Math.random() * 100, lastNow = performance.now();
+  let gradT = Math.random() * T.GRAD_PERIOD, gradAmt = 0;
+  const kick = () => { if (!raf && visible) raf = requestAnimationFrame(frame); };
+  function frame(now) {
+    const dt = Math.min(64, now - lastNow); lastNow = now;
+    { const live = !paused && !reduced && now - lastPointer > T.IDLE_MS;
+      gradAmt += ((live ? 1 : 0) - gradAmt) * (live ? .012 : .05);
+      if (!paused && !reduced) gradT += dt / 1000; }
+    const inIntro = introOn && now - introT0 < INTRO_LEN * 1000;
+    const ambientOk = !introOn || now - introT0 > INTRO_LEN * 1000 + 900;
+    const idle = !pointerIn && now - lastPointer > T.IDLE_MS && ambientOk;
+    if (!pointerIn && !ambientOk) press.target = 0;
+    if (pointerIn && now - lastPointer > T.REST_MS && !inIntro) {
+      press.target = 0;
+      if (cur !== 0 && !(t0 >= 0 && now < tEnd)) morph(press.x, press.y, 0);
+    }
+    if (idle && !paused && !reduced && T.AMBIENT > 0) {
+      ambientT += dt * .00011;
+      press.tx = D.W / 2 + Math.cos(ambientT * 1.0) * D.W * .62;
+      press.ty = D.H / 2 + Math.sin(ambientT * 1.7) * D.H * .46;
+      press.target = T.AMBIENT; press.force = 1;
+    } else if (idle) press.target = 0;
+    const follow = idle ? .02 : T.P_FOLLOW;
+    press.amt += (press.target - press.amt) * (press.target > press.amt ? (idle ? .02 : T.P_IN) : T.P_OUT);
+    press.x += (press.tx - press.x) * follow;
+    press.y += (press.ty - press.y) * follow;
+    draw(now);
+    const moving = inIntro || (introOn && !ambientOk && !paused && !reduced) || (idle && !paused && !reduced) || Math.abs(press.target - press.amt) > .002 || Math.hypot(press.tx - press.x, press.ty - press.y) > .5;
+    raf = (visible && (now < tEnd || moving)) ? requestAnimationFrame(frame) : 0;
+  }
+
+  // pointer: the stage stands in for the hero's whole page
+  let armed = true, pointerIn = false, restTimer = 0;
+  const introBusy = () => introOn && performance.now() - introT0 < INTRO_LEN * 1000;
+  const onPointer = e => {
+    if (paused || e.pointerType === 'touch') return;
+    pointerIn = true;
+    clearTimeout(restTimer); restTimer = setTimeout(kick, T.REST_MS + 30);
+    const [x, y] = toShape(e.clientX, e.clientY);
+    if (performance.now() - lastPointer > T.IDLE_MS) { press.x = x; press.y = y; }
+    lastPointer = performance.now();
+    press.tx = x; press.ty = y; press.target = 1;
+    press.force = e.pressure > 0 && e.pointerType !== 'mouse' ? .4 + 1.2 * e.pressure : 1;
+    const S = F[cur], zx = (x - S.cx) / (S.rx * T.HOVER_ZONE), zy = (y - S.cy) / (S.ry * T.HOVER_ZONE);
+    const z = zx * zx + zy * zy;
+    if (z < 1 && armed && !busy() && !introBusy()) { armed = false; morph(x, y); }
+    else if (z > 1.3) armed = true;
+    kick();
+  };
+  stage.addEventListener('pointermove', onPointer, { passive: true });
+  stage.addEventListener('pointerover', onPointer, { passive: true });
+  stage.addEventListener('pointerdown', e => {
+    if (paused || e.pointerType !== 'touch') return;
+    const [x, y] = toShape(e.clientX, e.clientY);
+    lastPointer = performance.now();
+    Object.assign(press, { x, y, tx: x, ty: y, target: 1, force: .4 + 1.2 * (e.pressure || .5) });
+    if (!busy() && !introBusy()) morph(x, y);
+    kick();
+  });
+  const release = () => { pointerIn = false; press.target = 0; lastPointer = performance.now(); kick(); };
+  stage.addEventListener('pointerleave', release);
+  addEventListener('pointerup', e => { if (e.pointerType === 'touch') release(); });
+  addEventListener('blur', release);
+  document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) kick(); });
+  let rz = 0;
+  const relayout = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { place(); draw(performance.now()); kick(); }); };
+  addEventListener('resize', relayout);
+  new ResizeObserver(relayout).observe(stage);
+
+  // ---- panel: sequence ----------------------------------------------------------------------
+  const LET = i => String.fromCharCode(65 + i);
+  const showLabel = () => { $('label').textContent = `${LET(cur)} · ${F[cur].name}`; };
+  function thumb(S) {
+    if (S.cv) return S.cv;
+    const cv = document.createElement('canvas'), k = 88 / D.W;
+    cv.width = 88; cv.height = Math.round(D.H * k); cv.className = 'thumb';
+    const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff';
+    for (let i = 0; i < N; i++) {
+      if (S.m[i] < .05) continue;
+      const v = .5 + .5 * Math.cos(TAU * (S.b[i] + S.f[i]));
+      const s = smooth(1 - S.w[i] - .34, 1 - S.w[i] + .30, v) * S.m[i];
+      if (s < .12) continue;
+      const rr = .4 + 1.1 * s; g.fillRect(D.pts[2*i] * k - rr / 2, D.pts[2*i+1] * k - rr / 2, rr, rr);
+    }
+    return S.cv = cv;
+  }
+  let fileSlot = -1;   // slot waiting for a file picked with its own button (-1: library only)
+  function renderSlots() {
+    const box = $('slots'); box.innerHTML = '';
+    seq.forEach((k, i) => {
+      const S = lib(k), row = document.createElement('div');
+      row.className = 'slot' + (i === cur ? ' cur' : '');
+      const badge = Object.assign(document.createElement('span'), { className: 'badge', textContent: LET(i) });
+      const col = document.createElement('div'); col.className = 'col';
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Kształt ' + LET(i));
+      LIB.forEach(L => sel.append(new Option(L.name, L.key, false, L.key === k)));
+      sel.addEventListener('change', () => setSlot(i, sel.value));
+      const sub = document.createElement('small'); sub.textContent = i === 0 ? 'start' : i === seq.length - 1 ? `po najechaniu, potem znów A` : 'po najechaniu';
+      col.append(sel, sub);
+      const up = Object.assign(document.createElement('button'), { textContent: 'Plik…', title: 'Wczytaj plik do ' + LET(i) });
+      up.addEventListener('click', () => { fileSlot = i; $('file').click(); });
+      row.append(badge, thumb(S), col, up);
+      if (seq.length > 2) {
+        const x = Object.assign(document.createElement('button'), { className: 'x', textContent: '×', title: 'Usuń ' + LET(i) + ' z przejścia' });
+        x.setAttribute('aria-label', x.title); x.addEventListener('click', () => removeSlot(i)); row.append(x);
+      } else row.append(document.createElement('span'));
+      box.append(row);
+    });
+  }
+  const markSlots = () => [...$('slots').children].forEach((row, i) => row.classList.toggle('cur', i === cur));
+  function rebuild() {
+    F = seq.map(lib);
+    if (cur >= F.length) cur = 0;
+    setupIntro();
+  }
+  function setSlot(i, k) {
+    seq[i] = k; rebuild(); save(); renderSlots(); place();
+    // show the new shape: flow into it when it is the one on screen (or A), from the print's centre
+    const S = F[i];
+    if (i === cur || i === 0) morph(S.cx, S.cy, i); else kick();
+    showLabel();
+  }
+  function removeSlot(i) {
+    if (seq.length < 3) return;
+    seq.splice(i, 1);
+    const wasCur = cur === i;
+    if (cur > i) cur--;
+    rebuild(); save(); renderSlots();
+    if (wasCur) morph(F[0].cx, F[0].cy, 0); else { showLabel(); markSlots(); }
+  }
+  $('addSlot').addEventListener('click', () => {
+    const used = new Set(seq), next = (LIB.find(S => !used.has(S.key)) || LIB[0]).key;
+    seq.push(next); rebuild(); save(); renderSlots(); markSlots();
+    toast(`Dodano ${LET(seq.length - 1)} — wybierz dla niego kształt`);
+  });
+
+  // ---- panel: library -------------------------------------------------------------------------
+  function renderLib() {
+    const box = $('lib'); box.innerHTML = '';
+    LIB.forEach(S => {
+      const row = document.createElement('div'); row.className = 'item';
+      const col = document.createElement('div'); col.className = 'col';
+      const name = Object.assign(document.createElement('span'), { className: 'name', textContent: S.name });
+      const sub = Object.assign(document.createElement('small'), { textContent: S.sub });
+      col.append(name, sub);
+      row.append(thumb(S).cloneNode(), col);
+      row.firstChild.getContext('2d').drawImage(thumb(S), 0, 0);
+      if (!S.builtin) {
+        const x = Object.assign(document.createElement('button'), { className: 'x', textContent: '×', title: 'Usuń ' + S.name });
+        x.setAttribute('aria-label', x.title); x.addEventListener('click', () => removeLib(S)); row.append(x);
+      } else row.append(document.createElement('span'));
+      box.append(row);
+    });
+  }
+  function removeLib(S) {
+    if (seq.includes(S.key)) { toast(`„${S.name}” jest w przejściu — najpierw wybierz inny kształt w tym miejscu`); return; }
+    LIB.splice(LIB.indexOf(S), 1); save(); renderLib(); renderSlots(); toast(`Usunięto „${S.name}”`);
+  }
+
+  // Turn a picture of a print into the same fields the built-in shapes use. On a 5 px grid:
+  // blur so halftone diamonds merge into lines, outline mask from local coverage, lines vs gaps
+  // from the local min/max midpoint, then count lines in from the outside (each line or gap is
+  // one step deeper) and place every pixel between the edges of its line or gap. That gives a
+  // phase that rises by one per line toward the outside, like the generator's, so the press,
+  // the density change and the morph all work on it.
+  function imageToFields(img) {
+    const s = 5, gw = Math.ceil(D.W / s), gh = Math.ceil(D.H / s), G = gw * gh;
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if (!iw || !ih) throw new Error('Plik nie ma wymiarów');
+    const k = Math.min(D.W / iw, D.H / ih), dw = iw * k / s, dh = ih * k / s, ox = (gw - dw) / 2, oy = (gh - dh) / 2;
+    const cv = document.createElement('canvas'); cv.width = gw; cv.height = gh;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, ox, oy, dw, dh);
+    const px = g.getImageData(0, 0, gw, gh).data;
+    const Lu = new Float32Array(G), Al = new Float32Array(G);
+    for (let p = 0; p < G; p++) { Al[p] = px[4*p+3] / 255; Lu[p] = (.2126 * px[4*p] + .7152 * px[4*p+1] + .0722 * px[4*p+2]) / 255; }
+    // what is the background? look along the picture's own edge
+    let bA = 0, bL = 0, bn = 0, bLn = 0;
+    const X0 = Math.ceil(ox) + 1, X1 = Math.floor(ox + dw) - 2, Y0 = Math.ceil(oy) + 1, Y1 = Math.floor(oy + dh) - 2;
+    const edge = p => { bA += Al[p]; bn++; if (Al[p] > .5) { bL += Lu[p]; bLn++; } };
+    for (let x = X0; x <= X1; x++) { edge(Y0 * gw + x); edge(Y1 * gw + x); }
+    for (let y = Y0; y <= Y1; y++) { edge(y * gw + X0); edge(y * gw + X1); }
+    bA /= Math.max(1, bn); bL = bLn ? bL / bLn : 0;
+    const I = new Float32Array(G);
+    for (let p = 0; p < G; p++) I[p] = bA < .5 ? Al[p] : bL > .5 ? Al[p] * (1 - Lu[p]) : Al[p] * Lu[p];
+
+    const boxH = (a, r) => { const o = new Float32Array(G);
+      for (let y = 0; y < gh; y++) { const row = y * gw; let sum = 0, n = 0;
+        for (let x = 0; x < Math.min(r, gw); x++) { sum += a[row + x]; n++; }
+        for (let x = 0; x < gw; x++) { const ad = x + r, rm = x - r - 1;
+          if (ad < gw) { sum += a[row + ad]; n++; } if (rm >= 0) { sum -= a[row + rm]; n--; } o[row + x] = sum / n; } }
+      return o; };
+    const boxV = (a, r) => { const o = new Float32Array(G);
+      for (let x = 0; x < gw; x++) { let sum = 0, n = 0;
+        for (let y = 0; y < Math.min(r, gh); y++) { sum += a[y * gw + x]; n++; }
+        for (let y = 0; y < gh; y++) { const ad = y + r, rm = y - r - 1;
+          if (ad < gh) { sum += a[ad * gw + x]; n++; } if (rm >= 0) { sum -= a[rm * gw + x]; n--; } o[y * gw + x] = sum / n; } }
+      return o; };
+    const blur = (a, r) => { let o = a; for (let i = 0; i < 3; i++) o = boxV(boxH(o, r), r); return o; };
+    const ext = (a, r, big) => {   // separable local max (big) or min
+      const pick = big ? Math.max : Math.min, h = new Float32Array(G), o = new Float32Array(G);
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let v = a[y*gw+x];
+        for (let d = -r; d <= r; d++) { const xx = x + d; if (xx >= 0 && xx < gw) v = pick(v, a[y*gw+xx]); } h[y*gw+x] = v; }
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let v = h[y*gw+x];
+        for (let d = -r; d <= r; d++) { const yy = y + d; if (yy >= 0 && yy < gh) v = pick(v, h[yy*gw+x]); } o[y*gw+x] = v; }
+      return o; };
+
+    const Ib = blur(I, 2);
+    let mxI = 0; for (let p = 0; p < G; p++) if (Ib[p] > mxI) mxI = Ib[p];
+    if (mxI < .03) throw new Error('Nie widzę linii w tym pliku');
+    const M0 = blur(Ib, 8);
+    let mxM = 0; for (let p = 0; p < G; p++) if (M0[p] > mxM) mxM = M0[p];
+    const vals = []; for (let p = 0; p < G; p += 3) if (M0[p] > .03 * mxM) vals.push(M0[p]);
+    vals.sort((a, b) => a - b);
+    const q = vals[Math.floor(vals.length * .9)] || mxM;
+    const m = Float32Array.from(M0, v => smooth(.08, .6, v / q));
+    const hi = blur(ext(Ib, 9, true), 3), lo = blur(ext(Ib, 9, false), 3);
+    const R = new Uint8Array(G), TH = .4;   // a bit under the midpoint: halftone lines blur thinner than drawn
+    for (let p = 0; p < G; p++) R[p] = m[p] > .1 && Ib[p] > .12 * mxI && Ib[p] > lo[p] + TH * (hi[p] - lo[p]) ? 1 : 0;
+
+    const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const stack = new Int32Array(G);
+    const regions = (want, eight) => {
+      const lab = new Int32Array(G).fill(-1), sizes = []; let n = 0;
+      for (let p0 = 0; p0 < G; p0++) {
+        if (lab[p0] >= 0 || R[p0] !== want) continue;
+        let sp = 0, size = 0; stack[sp++] = p0; lab[p0] = n;
+        while (sp) { const p = stack[--sp]; size++; const x = p % gw, y = (p / gw) | 0;
+          for (const [dx, dy] of eight ? N8 : N4) { const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const r = yy * gw + xx;
+            if (lab[r] < 0 && R[r] === want) { lab[r] = n; stack[sp++] = r; } } }
+        sizes.push(size); n++;
+      }
+      return { lab, sizes, n };
+    };
+    // drop specks: tiny bits of line become gap, tiny holes become line
+    let L1 = regions(1, true); for (let p = 0; p < G; p++) if (L1.lab[p] >= 0 && L1.sizes[L1.lab[p]] < 14) R[p] = 0;
+    let L0 = regions(0, false); for (let p = 0; p < G; p++) if (L0.lab[p] >= 0 && L0.sizes[L0.lab[p]] < 14) R[p] = 1;
+    L0 = regions(0, false); L1 = regions(1, true);
+    const comp = new Int32Array(G);
+    for (let p = 0; p < G; p++) comp[p] = R[p] ? L0.n + L1.lab[p] : L0.lab[p];
+    const C = L0.n + L1.n;
+    let outside = -1;
+    for (let x = 0; x < gw && outside < 0; x++) { if (!R[x]) outside = comp[x]; else if (!R[(gh-1)*gw+x]) outside = comp[(gh-1)*gw+x]; }
+    if (outside < 0) throw new Error('Linie dochodzą do każdej krawędzi pliku — zostaw ciemne tło wokół odcisku');
+    // how deep is each line or gap, counted from the outside
+    const adj = Array.from({ length: C }, () => new Set());
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const p = y * gw + x, a = comp[p];
+      if (x + 1 < gw && comp[p+1] !== a) { adj[a].add(comp[p+1]); adj[comp[p+1]].add(a); }
+      if (y + 1 < gh && comp[p+gw] !== a) { adj[a].add(comp[p+gw]); adj[comp[p+gw]].add(a); } }
+    const depth = new Int32Array(C).fill(-1), queue = [outside]; depth[outside] = 0;
+    for (let qi = 0; qi < queue.length; qi++) { const a = queue[qi]; for (const b of adj[a]) if (depth[b] < 0) { depth[b] = depth[a] + 1; queue.push(b); } }
+    let maxD = 0; for (let a = 0; a < C; a++) maxD = Math.max(maxD, depth[a]);
+    if (maxD < 1) throw new Error('Nie widzę linii w tym pliku');
+    const K = maxD % 2 ? maxD : maxD + 1;   // lines (odd depth) land on whole numbers, the core near 0
+    // distance to the shallower and to the deeper neighbour, inside each line or gap
+    const dS = new Float32Array(G).fill(1e9), dD = new Float32Array(G).fill(1e9);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const p = y * gw + x, d = depth[comp[p]];
+      for (const [dx, dy] of N4) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+        const e = depth[comp[yy * gw + xx]]; if (e < d) dS[p] = .5; else if (e > d) dD[p] = .5; } }
+    const chamfer = dist => {
+      const F1 = [[-1, 0, 1], [-1, -1, 1.414], [0, -1, 1], [1, -1, 1.414]];
+      for (let it = 0; it < 4; it++) {
+        for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const p = y * gw + x;
+          for (const [dx, dy, w] of F1) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= gw) continue;
+            const r = yy * gw + xx; if (comp[r] === comp[p] && dist[r] + w < dist[p]) dist[p] = dist[r] + w; } }
+        for (let y = gh - 1; y >= 0; y--) for (let x = gw - 1; x >= 0; x--) { const p = y * gw + x;
+          for (const [dx, dy, w] of F1) { const xx = x - dx, yy = y - dy; if (xx < 0 || yy >= gh || xx >= gw) continue;
+            const r = yy * gw + xx; if (comp[r] === comp[p] && dist[r] + w < dist[p]) dist[p] = dist[r] + w; } }
+      }
+    };
+    chamfer(dS); chamfer(dD);
+    const maxS = new Float32Array(C);
+    for (let p = 0; p < G; p++) if (dS[p] < 1e8 && dS[p] > maxS[comp[p]]) maxS[comp[p]] = dS[p];
+    const wr = [], wv = [];
+    for (let p = 0; p < G; p += 3) if (dS[p] < 1e8 && dD[p] < 1e8) (R[p] ? wr : wv).push(dS[p] + dD[p]);
+    const med = a => (a.sort((x, y) => x - y), a[a.length >> 1]);
+    const P = wr.length && wv.length ? (med(wr) + med(wv)) * s : 120;   // line period in px
+    const cg = new Float32Array(G);
+    for (let p = 0; p < G; p++) {
+      const L = depth[comp[p]], a = dS[p], b = dD[p];
+      if (L === 0) cg[p] = (K - .5) / 2 + (b < 1e8 ? Math.min(4, b * s / P) : 4);
+      else { const t = b < 1e8 ? a / (a + b) : .5 * Math.min(1, a / Math.max(1, maxS[comp[p]])); cg[p] = (K - (L - .5 + t)) / 2; }
+    }
+    const cs = blur(cg, 1);
+    // line weight: share of line vs gap nearby, mapped through the engine's cosine threshold
+    const rb = blur(Float32Array.from(R), 8), gb = blur(Float32Array.from(m, v => v > .1 ? 1 : 0), 8);
+    const wg = new Float32Array(G);
+    for (let p = 0; p < G; p++) { const r = Math.min(1, rb[p] / Math.max(gb[p], .05)); wg[p] = Math.min(.85, Math.max(.15, (1 - Math.cos(Math.PI * r)) / 2)); }
+    const samp = (a, X, Y) => {
+      const gx = Math.min(gw - 1.001, Math.max(0, X / s - .5)), gy = Math.min(gh - 1.001, Math.max(0, Y / s - .5));
+      const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, p = y0 * gw + x0;
+      return a[p] * (1 - fx) * (1 - fy) + a[p+1] * fx * (1 - fy) + a[p+gw] * (1 - fx) * fy + a[p+gw+1] * fx * fy;
+    };
+    const c = new Float32Array(N), w = new Float32Array(N), mm = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const X = D.pts[2*i], Y = D.pts[2*i+1]; c[i] = samp(cs, X, Y); w[i] = samp(wg, X, Y); mm[i] = samp(m, X, Y); }
+    return { c, w, m: mm };
+  }
+
+  async function loadImage(file) {
+    let blob = file;
+    if (/svg/.test(file.type) || /\.svg$/i.test(file.name)) {
+      const svg = new DOMParser().parseFromString(await file.text(), 'image/svg+xml').documentElement;
+      if (!svg || svg.nodeName.toLowerCase() !== 'svg') throw new Error(`${file.name}: to nie jest poprawny plik SVG`);
+      const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      const bad = v => !v || /%$/.test(v) || !parseFloat(v);
+      if ((bad(svg.getAttribute('width')) || bad(svg.getAttribute('height'))) && vb.length === 4) { svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); }
+      blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+    }
+    const url = URL.createObjectURL(blob), img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error(`Nie udało się otworzyć pliku ${file.name}`); }
+    return { img, done: () => URL.revokeObjectURL(url) };
+  }
+
+  async function addFiles(files, slot) {
+    let added = 0;
+    for (const file of files) {
+      const isJson = /\.json$/i.test(file.name) || file.type === 'application/json';
+      if (!isJson && !/^image\//.test(file.type) && !/\.(svg|png|jpe?g|webp)$/i.test(file.name)) { toast(`${file.name}: obsługuję SVG, PNG, JPG, WebP i kształty .blend.json`); continue; }
+      toast(`Przeliczam ${file.name}…`);
+      await new Promise(r => setTimeout(r, 30));
+      try {
+        let enc, name = file.name.replace(/(\.blend)?\.[^.]+$/, '');
+        if (isJson) {
+          // exact fields from the style generator: no image conversion
+          let j; try { j = JSON.parse(await file.text()); } catch (e) { throw new Error(`${file.name}: to nie jest poprawny plik JSON`); }
+          if (j.type !== 'blend-shape' || !j.enc || j.N !== N) throw new Error(`${file.name}: to nie jest kształt z generatora stylu (albo inna siatka)`);
+          enc = j.enc; name = j.name || name;
+        } else {
+          const { img, done } = await loadImage(file);
+          let fld; try { fld = imageToFields(img); } finally { done(); }
+          enc = { c: encI16(fld.c), f: null, w: encU8(fld.w), m: encU8(fld.m) };
+        }
+        const S = prep({ key: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name,
+          sub: isJson ? 'z generatora stylu' : 'własny plik', builtin: false, enc });
+        LIB.push(S); added++;
+        save(); renderLib();
+        if (slot >= 0 && added === 1) setSlot(slot, S.key); else renderSlots();
+        toast(saveFailed ? `Dodano „${S.name}”, ale przeglądarka nie zapisała go na później`
+          : slot >= 0 && added === 1 ? `„${S.name}” jest teraz kształtem ${LET(slot)}` : `Dodano „${S.name}” do biblioteki`);
+      } catch (e) { toast(e.message || `Nie udało się wczytać ${file.name}`); }
+    }
+  }
+  addEventListener('storage', e => {
+    if (e.key !== STORE || !e.newValue) return;
+    let st; try { st = JSON.parse(e.newValue); } catch (err) { return; }
+    const fresh = (st.custom || []).filter(c => !lib(c.key));
+    fresh.forEach(c => LIB.push(prep({ key: c.key, name: c.name, sub: c.key[0] === 'g' ? 'z generatora stylu' : 'własny plik', builtin: false, enc: c.enc })));
+    if (fresh.length) { renderLib(); renderSlots(); toast(`Nowy kształt w bibliotece: „${fresh[fresh.length - 1].name}”`); }
+  });
+  const fileIn = $('file');
+  $('add').addEventListener('click', () => { fileSlot = -1; fileIn.click(); });
+  fileIn.addEventListener('change', () => { const files = [...fileIn.files]; fileIn.value = ''; addFiles(files, fileSlot); fileSlot = -1; });
+  let dragDepth = 0;
+  stage.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; stage.classList.add('drop'); });
+  stage.addEventListener('dragover', e => e.preventDefault());
+  stage.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; stage.classList.remove('drop'); } });
+  stage.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; stage.classList.remove('drop'); addFiles([...e.dataTransfer.files], -1); });
+  addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
+
+  // ---- panel: parameters ----------------------------------------------------------------------
+  const decimals = step => (String(step).split('.')[1] || '').length;
+  const stepOf = k => PARAMS.flatMap(([, l]) => l).find(p => p[0] === k)[4];
+  $('params').innerHTML = PARAMS.map(([title, list]) => `<div class="group"><h3>${title}</h3>` + list.map(([k, , min, max, step, hint]) => `
+    <div class="param" data-k="${k}">
+      <div class="top"><span class="name">${k}</span><input type="number" min="${min}" max="${max}" step="${step}" aria-label="${k}"></div>
+      <div class="hint">${hint}</div>
+      <input type="range" min="${min}" max="${max}" step="${step}" aria-label="${k}">
+    </div>`).join('') + '</div>').join('');
+  const rows = [...$('params').querySelectorAll('.param')];
+  function sync() {
+    rows.forEach(row => {
+      const k = row.dataset.k, v = +T[k], d = decimals(stepOf(k));
+      row.querySelector('[type=range]').value = v;
+      const num = row.querySelector('[type=number]');
+      if (document.activeElement !== num) num.value = v.toFixed(d);
+      row.querySelector('.name').classList.toggle('changed', Math.abs(v - DEF[k]) > 1e-9);
+    });
+  }
+  rows.forEach(row => {
+    const k = row.dataset.k;
+    const set = v => { if (Number.isFinite(v)) { T[k] = v; save(); sync(); kick(); } };
+    row.querySelector('[type=range]').addEventListener('input', e => set(+e.target.value));
+    row.querySelector('[type=number]').addEventListener('input', e => set(parseFloat(e.target.value)));
+    row.querySelector('[type=number]').addEventListener('blur', sync);
+  });
+  $('reset').addEventListener('click', () => { Object.assign(T, DEF); save(); sync(); kick(); toast('Przywrócono wartości z hero'); });
+  const writeClip = async (text, ok) => {
+    try { await navigator.clipboard.writeText(text); toast(ok); }
+    catch (e) { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select();
+      try { document.execCommand('copy'); toast(ok); } catch (e2) { toast('Nie udało się skopiować'); } ta.remove(); }
+  };
+  $('copy').addEventListener('click', () => {
+    const f = k => +(+T[k]).toFixed(decimals(stepOf(k)));
+    const text = [
+      `  const SPEED = reduced ? 1e9 : ${f('SPEED')}, LOCAL = reduced ? 300 : ${f('LOCAL')}, SWELL = reduced ? 0 : ${f('SWELL')};`,
+      `  const P_RADIUS = ${f('P_RADIUS')}, P_REACH = ${f('P_REACH')}, P_DENSE = ${f('P_DENSE')}, P_SPILL = ${f('P_SPILL')}, P_SPREAD = ${f('P_SPREAD')}, P_CRISP = ${f('P_CRISP')}, P_EDGE = ${f('P_EDGE')};`,
+      `  const GRAVITY = ${f('GRAVITY')}, LIFT_W = ${f('LIFT_W')}, LIFT_M = ${f('LIFT_M')};`,
+      `  const FAR_FROM = ${f('FAR_FROM')}, FAR_TO = ${f('FAR_TO')}, FAR_W = ${f('FAR_W')}, FAR_M = ${f('FAR_M')};`,
+      `  const P_IN = ${f('P_IN')}, P_OUT = ${f('P_OUT')}, P_FOLLOW = ${f('P_FOLLOW')};`,
+      `  const TRAIL = ${f('TRAIL')}, TRAIL_SIZE = ${f('TRAIL_SIZE')}, HOVER_ZONE = ${f('HOVER_ZONE')};`,
+      `  const AMBIENT = ${f('AMBIENT')};`, `  const IDLE_MS = ${f('IDLE_MS')};`, `  const REST_MS = ${f('REST_MS')};`,
+      `  const GRAD_AMP = ${f('GRAD_AMP')};`, `  const GRAD_PERIOD = ${f('GRAD_PERIOD')};`,
+    ].join('\n');
+    writeClip(text, 'Skopiowano — podmień blok „tuning” i „hero additions” w index.html hero');
+  });
+
+  // ---- export: shapes-phase.js for the hero (order = the sequence, A first) ---------------------
+  $('export').addEventListener('click', () => {
+    const zeros = encI16(new Float32Array(N));
+    const out = { W: D.W, H: D.H, hmax: D.hmax, hmin: D.hmin, round: D.round, order: seq.slice(), pts: D.pts, c: {}, f: {}, w: {}, m: {} };
+    seq.forEach(k => { const S = lib(k); out.c[k] = S.enc.c; out.f[k] = S.enc.f || zeros; out.w[k] = S.enc.w; out.m[k] = S.enc.m; });
+    const a = Object.assign(document.createElement('a'), { download: 'shapes-phase.js',
+      href: URL.createObjectURL(new Blob(['window.BLEND_FIELDS = ' + JSON.stringify(out) + ';\n'], { type: 'text/javascript' })) });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast(`Zapisano przejście ${seq.map((_, i) => LET(i)).join(' → ')} — podmień shapes-phase.js obok index.html hero`);
+  });
+
+  // ---- header buttons -------------------------------------------------------------------------
+  $('play').addEventListener('click', () => { if (!busy()) { const S = F[cur]; morph(S.cx, S.cy); } });
+  $('toA').addEventListener('click', () => { if (cur !== 0) { const S = F[cur]; morph(S.cx, S.cy, 0); } });
+  const startIntro = () => { introOn = !reduced; introT0 = performance.now(); press.amt = press.target = 0; t0 = -1;
+    cur = 0; const S = F[0]; shown.b.set(S.b); shown.f.set(S.f); shown.w.set(S.w); shown.m.set(S.m); shown.h.set(S.h);
+    to = { ...S, shift: 0 }; showLabel(); markSlots(); kick(); };
+  $('intro').addEventListener('click', startIntro);
+  const pauseBtn = $('pause');
+  const setPaused = v => { paused = v; pauseBtn.setAttribute('aria-pressed', v); pauseBtn.textContent = v ? 'Wznów ruch' : 'Pauza ruchu';
+    if (v) press.target = 0; kick(); };
+  pauseBtn.addEventListener('click', () => setPaused(!paused));
+  const colourBox = $('colour'), frameBox = $('frame');
+  colourBox.checked = !mono; frameBox.checked = heroFrame;
+  colourBox.addEventListener('change', () => { mono = !colourBox.checked; PAL.clear(); save(); draw(performance.now()); kick(); });
+  frameBox.addEventListener('change', () => { heroFrame = frameBox.checked; save(); place(); draw(performance.now()); kick(); });
+  if (reduced) setPaused(true);
+
+  // review hooks
+  window.studio = {
+    press: (cx, cy, amt = 1) => { const [x, y] = toShape(cx, cy); paused = true;
+      Object.assign(press, { x, y, tx: x, ty: y, amt, target: amt, force: 1 }); cancelAnimationFrame(raf); raf = 0; draw(performance.now()); },
+    state: () => ({ seq: seq.slice(), cur, busy: busy(), lib: LIB.map(S => S.key), view: { ...view } }),
+    centreOf: i => { const S = F[i]; const r = cvs.getBoundingClientRect(); return [r.left + view.ox + S.cx * view.k, r.top + view.oy + S.cy * view.k]; },
+    imageToFields, addFiles,
+  };
+
+  rebuild(); renderSlots(); renderLib(); sync(); place(); startIntro(); draw(performance.now());
+})();
+</script>
+</body>
+</html>

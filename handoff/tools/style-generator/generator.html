@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blend style generator</title>
+<!--
+  Generator stylu odcisku: z grafiki referencyjnej (sylwetka, logo, ikona, zdjęcie z wyraźnym kształtem)
+  robi ilustrację z linii jak w odciskach 6d / 7b / 8b. Wewnętrzne linie zawijają się wokół rdzenia,
+  zewnętrzne biegną wzdłuż konturu. Odstęp, grubość linii i raster rombów są takie jak w generatorze.
+  Wynik: SVG, kształt .json do studia albo prosto do biblioteki studia (dokładne pola, bez przeliczania obrazu).
+
+  Źródło: handoff/tools/style-generator/generator.html (ładuje shapes-phase.js z hero, dla wspólnej siatki).
+  Wersja do wysyłki: python3 handoff/tools/style-generator/build.py -> handoff/tools/comp-ai-style-generator.html
+-->
+<style>
+  :root {
+    --stage: #000;
+    --panel: #0f0f0f;
+    --line: rgba(255, 255, 255, .10);
+    --ink: #fff;
+    --muted: rgba(255, 255, 255, .55);
+    --faint: rgba(255, 255, 255, .28);
+    --accent: #24ff63;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--stage); color: var(--ink); font: 13px/1.4 var(--sans); display: grid; grid-template-columns: 1fr 380px; overflow: hidden; }
+  @media (max-width: 860px) { body { grid-template-columns: 1fr; grid-template-rows: 55vh 45vh; } }
+
+  .stage { position: relative; min-height: 0; overflow: hidden; background: #000; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .hud { position: absolute; left: 16px; right: 16px; bottom: 12px; display: flex; justify-content: space-between; gap: 16px; color: var(--muted);
+    font: 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; pointer-events: none; }
+  .stage.drop::after { content: "Upuść grafikę referencyjną"; position: absolute; inset: 16px; border: 1.5px dashed var(--accent); border-radius: 12px;
+    display: grid; place-items: center; color: var(--accent); background: rgba(0, 0, 0, .6); font: 13px var(--mono); pointer-events: none; }
+
+  aside { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; }
+  @media (max-width: 860px) { aside { border-left: 0; border-top: 1px solid var(--line); } }
+  .head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .head h1 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, input[type=text] { font: 12px var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--ink); color: #000; border-color: var(--ink); }
+  input[type=text] { width: 100%; font-family: var(--mono); }
+  label.check { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); cursor: pointer; user-select: none; }
+  label.check input { accent-color: var(--accent); }
+  .toast { color: var(--accent); font-size: 12px; min-height: 16px; margin-top: 6px; }
+  section { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  section h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .note { color: var(--faint); font-size: 11.5px; margin: 8px 0 4px; }
+  .ref { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .ref canvas { width: 56px; height: 72px; border-radius: 4px; background: #222; display: block; object-fit: contain; }
+  .param { margin: 10px 0 12px; }
+  label.field { display: grid; gap: 4px; color: var(--muted); font-size: 12px; margin: 4px 0 2px; }
+  label.field select { font: 12px var(--sans); color: var(--ink); background: #0f0f0f; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+  .dim { opacity: .35; pointer-events: none; }
+  dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 16px; max-width: 360px; }
+  dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  dialog h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  dialog .note { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .param .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .param .name { font-size: 12px; }
+  .param .name.changed::after { content: " •"; color: var(--accent); }
+  .param input[type=number] { width: 72px; font: 12px var(--mono); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; text-align: right; }
+  .param .hint { color: var(--faint); font-size: 11.5px; margin: 2px 0 4px; }
+  .param input[type=range] { width: 100%; accent-color: var(--ink); margin: 0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="view" aria-label="Podgląd ilustracji. Kliknięcie ustawia rdzeń linii."></canvas>
+  <div class="hud"><span id="info"></span><span id="hint">Kliknij podgląd, żeby ustawić rdzeń</span></div>
+</div>
+<aside>
+  <div class="head">
+    <h1>Blend · generator stylu z grafiki</h1>
+    <div class="row">
+      <button id="load" class="primary">Wczytaj grafikę…</button>
+      <button id="toStudio">Wyślij do studia</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="svg">Pobierz SVG</button>
+      <button id="json">Pobierz kształt (.json)</button>
+      <button id="reset">Domyślne ustawienia</button>
+    </div>
+    <input type="file" id="file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
+    <label class="check"><input type="checkbox" id="showRef"> Pokaż grafikę pod spodem</label>
+    <label class="check"><input type="checkbox" id="showGuide" checked> Pokaż kontur i rdzeń</label>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <section>
+    <h2>Grafika referencyjna</h2>
+    <div class="ref"><canvas id="refThumb" width="112" height="144"></canvas>
+      <div><input type="text" id="name" aria-label="Nazwa kształtu" spellcheck="false"><p class="note" id="refInfo" style="margin:6px 0 0"></p></div></div>
+    <label class="field">Tryb
+      <select id="mode">
+        <option value="auto">Automatycznie</option>
+        <option value="lines">Linie z grafiki: pasy z grafiki stają się liniami</option>
+        <option value="shape">Sylwetka: nowe linie wokół rdzenia</option>
+      </select></label>
+    <p class="note" id="modeNote" style="margin-top:4px"></p>
+    <label class="check"><input type="checkbox" id="invert"> Odwróć (kształtem jest tło)</label>
+    <label class="check"><input type="checkbox" id="fill" checked> Wypełnij dziury w kształcie</label>
+    <div id="pShape"></div>
+    <p class="note">Najlepiej działa wyraźna sylwetka: postać, głowa, przedmiot, logo. Kształt wyciągam z różnicy względem koloru tła (krawędź grafiki) albo z przezroczystości. Grafikę możesz też upuścić na podgląd.</p>
+  </section>
+
+  <section id="coreSec">
+    <h2>Rdzeń</h2>
+    <div class="row"><button id="autoCore">Rdzeń automatycznie</button></div>
+    <div id="pCore"></div>
+    <p class="note">Rdzeń to środek, wokół którego zawijają się wewnętrzne linie, jak środek pętli w odcisku. Kliknij podgląd, żeby go przestawić.</p>
+  </section>
+
+  <section>
+    <h2>Linie</h2>
+    <label class="check" id="autoKRow"><input type="checkbox" id="autoK" checked> Liczba linii do konturu automatycznie</label>
+    <div id="pLines"></div>
+  </section>
+</aside>
+<dialog id="exportDlg" aria-labelledby="dlgTitle">
+  <form method="dialog">
+    <h2 id="dlgTitle">Pobierz SVG</h2>
+    <p class="note" id="dlgNote"></p>
+    <div class="row">
+      <button type="button" data-v="frame" class="primary">Kadr 1480 × 1891</button>
+      <button type="button" data-v="full">Pełna grafika</button>
+      <button type="button" data-v="cancel">Anuluj</button>
+    </div>
+  </form>
+</dialog>
+<script src="../../../homepage/assets/js/shapes-phase.js"></script>
+<script>
+(() => {
+  const D = window.BLEND_FIELDS, $ = id => document.getElementById(id);
+  if (!D) { $('stage').innerHTML = '<p style="position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.55);padding:24px;text-align:center">' +
+    'Brak danych siatki (shapes-phase.js). Otwórz handoff/tools/comp-ai-style-generator.html albo uruchom generator przez lokalny serwer z katalogu głównego repo.</p>'; return; }
+  const toast = msg => { const t = $('toast'); t.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => t.textContent = '', 4200); };
+  const W = D.W, H = D.H, N = D.pts.length / 2, TAU = 2 * Math.PI;
+  const HMAX = D.hmax, HMIN = D.hmin, ROUND = D.round;
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  // ---- parameters ---------------------------------------------------------------------------------
+  const P = {
+    shape: [
+      ['scale', 'Wielkość', .9, .2, 3, .01, '1 = grafika dopasowana do kadru; więcej = wychodzi poza kadr (nie jest przycinana)'],
+      ['dx', 'Przesunięcie w poziomie', 0, -.5, .5, .01, ''],
+      ['dy', 'Przesunięcie w pionie', 0, -.5, .5, .01, ''],
+      ['thr', 'Próg kształtu', .5, .05, .95, .01, 'od jakiej różnicy względem tła piksel należy do kształtu'],
+      ['round', 'Wygładzenie konturu', 3, 0, 30, 1, 'zaokrągla drobne detale konturu (w trybie linii działa o połowę słabiej)'],
+    ],
+    core: [
+      ['coreLen', 'Długość rdzenia', 220, 0, 800, 10, '0 = punkt; dłuższy daje wydłużone pętle'],
+      ['coreAng', 'Kąt rdzenia', 70, -180, 180, 1, 'stopnie'],
+      ['coreBend', 'Wygięcie rdzenia', .35, -1, 1, .01, 'hak jak w pętli odcisku'],
+    ],
+    lines: [
+      ['period', 'Odstęp linii', 130, 60, 260, 1, '130 = jak w odciskach (+30%)'],
+      ['K', 'Linie od rdzenia do konturu', 5.5, 1.5, 14.5, .25, 'więcej = zewnętrzna rodzina linii wchodzi głębiej'],
+      ['soft', 'Miękkość połączenia', .7, .05, 2, .05, 'jak łagodnie łączą się linie rdzenia i konturu'],
+      ['duty', 'Grubość linii', .48, .3, .7, .01, '.48 = jak w odciskach'],
+      ['dutyVar', 'Zmienność grubości', .07, 0, .15, .01, 'powolna zmiana grubości wzdłuż linii'],
+      ['warp', 'Organiczność', 12, 0, 40, 1, 'lekkie, nieregularne falowanie linii (px)'],
+      ['warpLines', 'Organiczność (linie z grafiki)', 0, 0, 40, 1, 'w trybie linii z grafiki: 0 = linie dokładnie jak w źródle'],
+      ['edge', 'Wygaszanie krawędzi', 80, 10, 220, 5, 'szerokość rastrowego zaniku przy konturze (px)'],
+      ['edgeVar', 'Nierówność wygaszania', .55, 0, 1, .05, 'jak w odciskach: miejscami szerzej, miejscami krócej'],
+      ['fadeLow', 'Zanik u dołu', 0, 0, .7, .01, 'dół kształtu gaśnie (np. szyja, nadgarstek); 0 = bez'],
+    ],
+  };
+  const ALL = [...P.shape, ...P.core, ...P.lines];
+  const DEF = Object.fromEntries(ALL.map(p => [p[0], p[2]]));
+  const S = { ...DEF, coreX: null, coreY: null };
+  const STORE = 'blend-style-generator-v1';
+  try { const st = JSON.parse(localStorage.getItem(STORE) || '{}'); Object.keys(DEF).forEach(k => { if (Number.isFinite(st[k])) S[k] = st[k]; }); } catch (e) {}
+  const save = () => { try { const o = {}; Object.keys(DEF).forEach(k => o[k] = S[k]); localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) {} };
+
+  // ---- seeded noise (same idea as the generator's Warp) ----------------------------------------------
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  function makeWarp(seed, scale, octaves = 3) {
+    const r = rng(seed), t = [];
+    for (let o = 0; o < octaves; o++) for (let k = 0; k < 2; k++) {
+      const ang = r() * Math.PI, f = (1 / scale) * Math.pow(1.7, o);
+      t.push([Math.cos(ang) * f, Math.sin(ang) * f, r() * 6.283, 1 / Math.pow(1.9, o)]);
+    }
+    const t2 = t.slice().reverse().map(([fx, fy, ph, a]) => [fx, fy, ph + 2.1, a]);
+    return (x, y, amp) => {
+      let dx = 0, dy = 0;
+      for (const [fx, fy, ph, a] of t) dx += a * Math.sin(fx * x + fy * y + ph);
+      for (const [fx, fy, ph, a] of t2) dy += a * Math.sin(fy * x - fx * y + ph);
+      return [x + amp * dx, y + amp * dy];
+    };
+  }
+  const WARP = makeWarp(17, 820), EDGEN = makeWarp(41, 380, 2), DUTYN = makeWarp(507, 420, 2);
+  const noise = (fn, x, y) => { const [nx, ny] = fn(x, y, 1); return Math.sin((nx - x) * 1.7 + (ny - y)); };
+
+  // ---- reference image -> shape mask -> signed distance --------------------------------------------
+  // shape grid: covers the frame and the whole graphic (nothing is cropped), cell size grows with the area
+  let s = 3, gw = 0, gh = 0, G = 0, OX = 0, OY = 0, stack = new Int32Array(1);
+  const VB = { x: 0, y: 0, w: W, h: H };      // what the preview shows: frame + graphic + a margin
+  function setupGrid() {
+    const r = ref ? refRect() : { x: 0, y: 0, w: W, h: H }, m = 160;
+    const x0 = Math.min(0, r.x) - m, y0 = Math.min(0, r.y) - m, x1 = Math.max(W, r.x + r.w) + m, y1 = Math.max(H, r.y + r.h) + m;
+    s = Math.max(3, Math.sqrt((x1 - x0) * (y1 - y0) / 420000));
+    OX = x0; OY = y0; gw = Math.ceil((x1 - x0) / s); gh = Math.ceil((y1 - y0) / s); G = gw * gh;
+    if (stack.length < G) stack = new Int32Array(G);
+    Object.assign(VB, { x: x0 + m * .6, y: y0 + m * .6, w: x1 - x0 - m * 1.2, h: y1 - y0 - m * 1.2 });
+    setupLattice();
+  }
+  let ref = null, refName = '';        // the reference image (Image or canvas)
+  let mask = null, SD = null, deep = [W / 2, H / 2], bbox = null;
+
+  const INF = 1e20;
+  function dt1(f, n, d, v, z) {
+    let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (let q = 1; q < n; q++) {
+      let p = v[k], sx = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p);
+      while (sx <= z[k]) { k--; p = v[k]; sx = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); }
+      k++; v[k] = q; z[k] = sx; z[k + 1] = INF;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const p = v[k]; d[q] = (q - p) * (q - p) + f[p]; }
+  }
+  function edt(src) {             // Euclidean distance (cells) to the nearest cell where src = 1
+    const n = Math.max(gw, gh), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    const g = new Float64Array(G);
+    for (let x = 0; x < gw; x++) { for (let y = 0; y < gh; y++) f[y] = src[y * gw + x] ? 0 : INF; dt1(f, gh, d, v, z); for (let y = 0; y < gh; y++) g[y * gw + x] = d[y]; }
+    const out = new Float32Array(G);
+    for (let y = 0; y < gh; y++) { for (let x = 0; x < gw; x++) f[x] = g[y * gw + x]; dt1(f, gw, d, v, z); for (let x = 0; x < gw; x++) out[y * gw + x] = Math.sqrt(d[x]); }
+    return out;
+  }
+  function blur(a, r) {
+    if (r < 1) return a;
+    let o = a;
+    for (let pass = 0; pass < 3; pass++) {
+      const h = new Float32Array(G), v = new Float32Array(G);
+      for (let y = 0; y < gh; y++) { let sum = 0, n = 0; const row = y * gw;
+        for (let x = 0; x < Math.min(r, gw); x++) { sum += o[row + x]; n++; }
+        for (let x = 0; x < gw; x++) { const ad = x + r, rm = x - r - 1; if (ad < gw) { sum += o[row + ad]; n++; } if (rm >= 0) { sum -= o[row + rm]; n--; } h[row + x] = sum / n; } }
+      for (let x = 0; x < gw; x++) { let sum = 0, n = 0;
+        for (let y = 0; y < Math.min(r, gh); y++) { sum += h[y * gw + x]; n++; }
+        for (let y = 0; y < gh; y++) { const ad = y + r, rm = y - r - 1; if (ad < gh) { sum += h[ad * gw + x]; n++; } if (rm >= 0) { sum -= h[rm * gw + x]; n--; } v[y * gw + x] = sum / n; } }
+      o = v;
+    }
+    return o;
+  }
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  function regions(R, want, eight) {
+    const lab = new Int32Array(G).fill(-1), sizes = []; let n = 0;
+    for (let p0 = 0; p0 < G; p0++) {
+      if (lab[p0] >= 0 || R[p0] !== want) continue;
+      let sp = 0, size = 0; stack[sp++] = p0; lab[p0] = n;
+      while (sp) { const p = stack[--sp]; size++; const x = p % gw, y = (p / gw) | 0;
+        for (const [dx, dy] of eight ? N8 : N4) { const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue; const q = yy * gw + xx;
+          if (lab[q] < 0 && R[q] === want) { lab[q] = n; stack[sp++] = q; } } }
+      sizes.push(size); n++;
+    }
+    return { lab, sizes, n };
+  }
+  function despeckle(R, min) {       // tiny bits of line become gap, tiny holes become line
+    const a = regions(R, 1, true); for (let p = 0; p < G; p++) if (a.lab[p] >= 0 && a.sizes[a.lab[p]] < min) R[p] = 0;
+    const b = regions(R, 0, false); for (let p = 0; p < G; p++) if (b.lab[p] >= 0 && b.sizes[b.lab[p]] < min) R[p] = 1;
+    return R;
+  }
+  function fillHoles(R) {            // everything the background flood cannot reach is inside
+    const M = R.slice(), seen = new Uint8Array(G), st = [];
+    for (let x = 0; x < gw; x++) st.push(x, (gh - 1) * gw + x); for (let y = 0; y < gh; y++) st.push(y * gw, y * gw + gw - 1);
+    while (st.length) { const p = st.pop(); if (seen[p] || M[p]) continue; seen[p] = 1; const x = p % gw, y = (p / gw) | 0;
+      if (x > 0) st.push(p - 1); if (x < gw - 1) st.push(p + 1); if (y > 0) st.push(p - gw); if (y < gh - 1) st.push(p + gw); }
+    for (let p = 0; p < G; p++) if (!seen[p]) M[p] = 1;
+    return M;
+  }
+  // Lines mode: the graphic's own bands become the lines. From every lattice point we walk the shortest
+  // way out to the outline (down the distance field) and count band/gap crossings on the way: that is the
+  // line number, even where bands join elsewhere in the drawing. Walking inward to the band's other edge
+  // gives the position across the band. Bands land on whole numbers and band edges on quarter steps, so
+  // with line weight .5 the drawn lines start and end exactly where the graphic's bands do.
+  function rayPhase(pts) {           // pts: warped lattice coordinates, [x0, y0, x1, y1, …]
+    const n = pts.length / 2, st = Math.max(2, s * .7);
+    const Rat = (x, y) => { const gx = Math.min(gw - 1, Math.max(0, ((x - OX) / s) | 0)), gy = Math.min(gh - 1, Math.max(0, ((y - OY) / s) | 0)); return bands[gy * gw + gx]; };
+    const grad = (x, y) => { const gx = sampleSD(x + s, y) - sampleSD(x - s, y), gy = sampleSD(x, y + s) - sampleSD(x, y - s), l = Math.hypot(gx, gy);
+      return l < 1e-4 ? null : [gx / l, gy / l]; };
+    const Lv = new Int32Array(n), A_ = new Float32Array(n), B_ = new Float32Array(n), St = new Uint8Array(n), out = new Float32Array(n);
+    const wR = [], wV = [];
+    for (let i = 0; i < n; i++) {
+      const x0 = pts[2*i], y0 = pts[2*i+1], sd0 = sampleSD(x0, y0);
+      if (sd0 <= 0) { Lv[i] = -1; continue; }
+      const state = Rat(x0, y0); St[i] = state;
+      // outward: count crossings until the outline
+      let x = x0, y = y0, cur = state, cross = 0, a = -1, len = 0, dir = null;
+      for (let k = 0; k < 1200; k++) {
+        const g = grad(x, y); if (g) dir = [-g[0], -g[1]]; else if (!dir) dir = [0, -1];
+        x += dir[0] * st; y += dir[1] * st; len += st;
+        if (sampleSD(x, y) <= 0) break;
+        const r = Rat(x, y); if (r !== cur) { if (a < 0) a = len; cross++; cur = r; }
+      }
+      if (a < 0) a = len;
+      Lv[i] = (cur ? 1 : 0) + cross;
+      // inward: distance to the band's other edge (none for the innermost band)
+      let b = -1; x = x0; y = y0; len = 0; let prev = sd0;
+      for (let k = 0; k < 600; k++) {
+        const g = grad(x, y); if (!g) break;
+        x += g[0] * st; y += g[1] * st; len += st;
+        const sd = sampleSD(x, y); if (sd < prev - .5) break; prev = Math.max(prev, sd);
+        if (Rat(x, y) !== state) { b = len; break; }
+      }
+      A_[i] = a; B_[i] = b;
+      if (b > 0) (state ? wR : wV).push(a + b);
+    }
+    const med = v => (v.sort((p, q) => p - q), v[v.length >> 1]);
+    const hwR = (wR.length ? med(wR) : 60) / 2, hwV = (wV.length ? med(wV) : 60) / 2;
+    const Pp = 2 * (hwR + hwV);
+    let maxL = 1; for (let i = 0; i < n; i++) maxL = Math.max(maxL, Lv[i]);
+    const K = maxL % 2 ? maxL : maxL + 1;
+    for (let i = 0; i < n; i++) {
+      const L = Lv[i], a = A_[i], b = B_[i];
+      if (L < 0) {                               // outside: rises outward from the outline
+        out[i] = (K - .5) / 2 + Math.min(4, -sampleSD(pts[2*i], pts[2*i+1]) / Pp);
+      } else if (L === 0) {                      // a gap open to the outside
+        out[i] = (K - .5) / 2 + Math.min(4, (b > 0 ? b : hwV) / Pp);
+      } else {
+        const t = b > 0 ? a / (a + b) : .5 * Math.min(1, a / (St[i] ? hwR : hwV));
+        out[i] = (K - (L - .5 + t)) / 2;
+      }
+    }
+    bandPeriod = Pp; bandCount = (K + 1) / 2;
+    return out;
+  }
+  let bands = null, LG = null, linesMode = false, holeFrac = 0, bandPeriod = 120, bandCount = 0;
+  const sampleG = (A_, x, y) => {
+    const gx = Math.min(gw - 1.001, Math.max(0, (x - OX) / s - .5)), gy = Math.min(gh - 1.001, Math.max(0, (y - OY) / s - .5));
+    const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, p = y0 * gw + x0;
+    return A_[p] * (1 - fx) * (1 - fy) + A_[p+1] * fx * (1 - fy) + A_[p+gw] * (1 - fx) * fy + A_[p+gw+1] * fx * fy;
+  };
+  const refRect = () => {
+    const iw = ref.naturalWidth || ref.width, ih = ref.naturalHeight || ref.height, k = Math.min(W / iw, H / ih) * S.scale;
+    const w = iw * k, h = ih * k; return { x: (W - w) / 2 + S.dx * W, y: (H - h) / 2 + S.dy * H, w, h };
+  };
+  function computeMask() {
+    setupGrid();
+    const cv = document.createElement('canvas'); cv.width = gw; cv.height = gh;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+    const r = refRect(); g.drawImage(ref, (r.x - OX) / s, (r.y - OY) / s, r.w / s, r.h / s);
+    const px = g.getImageData(0, 0, gw, gh).data;
+    // background = the colour along the picture's own edge (or transparency)
+    const X0 = Math.max(0, Math.ceil((r.x - OX) / s) + 1), X1 = Math.min(gw - 1, Math.floor((r.x + r.w - OX) / s) - 2);
+    const Y0 = Math.max(0, Math.ceil((r.y - OY) / s) + 1), Y1 = Math.min(gh - 1, Math.floor((r.y + r.h - OY) / s) - 2);
+    const edgeIdx = [];
+    for (let x = X0; x <= X1; x += 2) edgeIdx.push(Y0 * gw + x, Y1 * gw + x);
+    for (let y = Y0; y <= Y1; y += 2) edgeIdx.push(y * gw + X0, y * gw + X1);
+    const med = a => { const b = a.slice().sort((p, q) => p - q); return b[b.length >> 1] || 0; };
+    const bA = med(edgeIdx.map(p => px[4*p+3])) / 255;
+    const transparent = bA < .5;
+    const bR = med(edgeIdx.map(p => px[4*p])), bG = med(edgeIdx.map(p => px[4*p+1])), bB = med(edgeIdx.map(p => px[4*p+2]));
+    const inRect = (p) => { const x = (p % gw) * s + OX, y = ((p / gw) | 0) * s + OY; return x >= r.x - s && x <= r.x + r.w && y >= r.y - s && y <= r.y + r.h; };
+    let F = new Float32Array(G), mx = 0;
+    for (let p = 0; p < G; p++) {
+      const a = px[4*p+3] / 255;
+      let v = transparent ? a : (inRect(p) ? Math.hypot(px[4*p] - bR, px[4*p+1] - bG, px[4*p+2] - bB) / 441.7 * a + (1 - a) * 0 : 0);
+      F[p] = v; if (v > mx) mx = v;
+    }
+    if (mx < .02) return false;
+    for (let p = 0; p < G; p++) F[p] /= mx;
+    if (S.invert) for (let p = 0; p < G; p++) F[p] = inRect(p) ? 1 - F[p] : 0;
+    const thrMap = r_ => { const B = blur(F, r_), o = new Uint8Array(G); for (let p = 0; p < G; p++) o[p] = B[p] > S.thr ? 1 : 0; return o; };
+    // a line drawing (bands with gaps) or a solid silhouette? compare the shape with its holes filled
+    const Rl = despeckle(thrMap(Math.round(S.round * .5)), 12), Fl = fillHoles(Rl);
+    let aR = 0, aF = 0; for (let p = 0; p < G; p++) { aR += Rl[p]; aF += Fl[p]; }
+    holeFrac = aF ? 1 - aR / aF : 0;
+    linesMode = S.mode === 'lines' || (S.mode === 'auto' && holeFrac > .22);
+    let M;
+    if (linesMode) { bands = Rl; M = Fl; }
+    else { const Rs = thrMap(Math.round(S.round)); M = S.fill ? fillHoles(Rs) : Rs; bands = null; }
+    let count = 0; for (let p = 0; p < G; p++) count += M[p];
+    if (count < 50) return false;
+    const dIn = edt(Uint8Array.from(M, v => 1 - v)), dOut = edt(M);
+    SD = new Float32Array(G);
+    let best = -1, bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+    for (let p = 0; p < G; p++) {
+      SD[p] = (M[p] ? dIn[p] - .5 : -(dOut[p] - .5)) * s;
+      if (M[p]) { const x = (p % gw + .5) * s + OX, y = (((p / gw) | 0) + .5) * s + OY;
+        bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y);
+        if (best < 0 || SD[p] > SD[best]) best = p; }
+    }
+    SD = blur(SD, 1);
+    deep = [(best % gw + .5) * s + OX, (((best / gw) | 0) + .5) * s + OY];
+    bbox = { x0: bx0, x1: bx1, y0: by0, y1: by1 };
+    mask = M;
+    return true;
+  }
+  const sampleSD = (x, y) => {
+    const gx = Math.min(gw - 1.001, Math.max(0, (x - OX) / s - .5)), gy = Math.min(gh - 1.001, Math.max(0, (y - OY) / s - .5));
+    const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, p = y0 * gw + x0;
+    return SD[p] * (1 - fx) * (1 - fy) + SD[p+1] * fx * (1 - fy) + SD[p+gw] * (1 - fx) * fy + SD[p+gw+1] * fx * fy;
+  };
+
+  // ---- core: a short curved segment (hook) through the core point ----------------------------------
+  let CORE = [];
+  function buildCore() {
+    const cx = S.coreX ?? deep[0], cy = S.coreY ?? deep[1], L = S.coreLen, a = S.coreAng * Math.PI / 180;
+    const ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+    CORE = [];
+    for (let k = 0; k <= 16; k++) { const t = k / 16 - .5, bend = S.coreBend * L * .5 * (t * t * 4 - 1) * -.5;
+      CORE.push([cx + ux * L * t + nx * bend, cy + uy * L * t + ny * bend]); }
+  }
+  const segD = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1)));
+    return Math.hypot(px - ax - t * vx, py - ay - t * vy); };
+  const coreDist = (x, y) => { let m = 1e9; for (let k = 0; k < CORE.length - 1; k++) m = Math.min(m, segD(x, y, ...CORE[k], ...CORE[k+1])); return m; };
+
+  // ---- the field on the shared lattice (same points as the prints, so the studio can morph it) -------
+  // the lattice runs past the frame over the whole graphic; toCanvas[n] = where the prints' own lattice point n sits in it
+  const LA = (D.pts[2] - D.pts[0]) / 2;
+  let NE = 0, EP = new Float32Array(0), Cc, Wc, Mc, SDc, DC, LC, jit;
+  const toCanvas = new Int32Array(N);
+  function setupLattice() {
+    const i0 = Math.floor(OX / LA), i1 = Math.ceil((OX + gw * s) / LA), j0 = Math.floor(OY / LA), j1 = Math.ceil((OY + gh * s) / LA);
+    const pts = [], at = new Map();
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if ((((i + j) % 2) + 2) % 2) continue; at.set(i + ',' + j, pts.length / 2); pts.push(i * LA, j * LA); }
+    EP = Float32Array.from(pts); NE = EP.length / 2;
+    for (let n = 0; n < N; n++) { const k = at.get(Math.round(D.pts[2*n] / LA) + ',' + Math.round(D.pts[2*n+1] / LA)); toCanvas[n] = k === undefined ? -1 : k; }
+    Cc = new Float32Array(NE); Wc = new Float32Array(NE); Mc = new Float32Array(NE); SDc = new Float32Array(NE); DC = new Float32Array(NE); LC = new Float32Array(NE);
+    jit = new Float32Array(NE);
+    for (let i = 0; i < NE; i++) { const h = Math.sin(EP[2*i] * 0.9285 + EP[2*i+1] * 5.5881) * 43758.5453; jit[i] = (h - Math.floor(h)) * 2 - 1; }
+  }
+  const onCanvas = a => Float32Array.from(toCanvas, k => k >= 0 ? a[k] : 0);
+  const smax = (a, b, k) => (a + b + Math.sqrt((a - b) * (a - b) + k * k)) / 2;
+  const softplus = (x, k = .6) => x / k > 30 ? x : k * Math.log1p(Math.exp(x / k));
+  function sampleDistances() {
+    const wp = new Float32Array(2 * NE);
+    for (let i = 0; i < NE; i++) {
+      const [wx, wy] = WARP(EP[2*i], EP[2*i+1], linesMode ? S.warpLines : S.warp);
+      wp[2*i] = wx; wp[2*i+1] = wy;
+      SDc[i] = sampleSD(wx, wy); DC[i] = coreDist(wx, wy);
+    }
+    if (linesMode) LC.set(rayPhase(wp));
+  }
+  function autoK() {           // outline sits in a gap: K = typical core-to-outline line count + .5
+    const v = [];
+    for (let i = 0; i < NE; i++) if (Math.abs(SDc[i]) < 12) v.push(DC[i] / S.period);
+    v.sort((a, b) => a - b);
+    return v.length ? Math.max(1.5, Math.min(14.5, Math.floor(v[Math.floor(v.length * .7)]) + .5)) : 5.5;
+  }
+  function computeFields() {
+    const hS = bbox.y1 - bbox.y0, f0 = bbox.y1 - S.fadeLow * hS;
+    for (let i = 0; i < NE; i++) {
+      const x = EP[2*i], y = EP[2*i+1], sd = SDc[i];
+      // core lines loop around the core; where a point lies beyond the reach of K lines from the core
+      // (a neck, an arm, a long tail) the core family is lowered to the outline family, so there the
+      // lines run along the outline instead of cutting across it
+      const e = S.edge * (1 + S.edgeVar * .6 * noise(EDGEN, x, y));
+      let m;
+      if (linesMode) {
+        // the graphic's own bands; the edge fade sits outside the outline, so the outer band stays whole
+        Cc[i] = LC[i];
+        m = smooth(-e * .9, e * .1, sd);
+      } else {
+        const cCore = DC[i] / S.period - softplus((DC[i] + sd) / S.period - S.K);
+        Cc[i] = smax(cCore, S.K - sd / S.period, S.soft);
+        m = smooth(-e * .35, e, sd);
+      }
+      if (S.fadeLow > 0) m *= 1 - smooth(f0, bbox.y1 + 40, y);
+      Mc[i] = m;
+      // lines mode: weight .5 puts the line edges on the graphic's band edges; the slider shifts all of them
+      Wc[i] = linesMode ? Math.max(.25, Math.min(.8, S.duty + .02 + S.dutyVar * .5 * noise(DUTYN, x, y)))
+        : Math.max(.25, Math.min(.75, S.duty + S.dutyVar * noise(DUTYN, x, y)));
+    }
+  }
+  const sizeAt = i => {
+    if (Mc[i] < .01) return 0;
+    const v = .5 + .5 * Math.cos(TAU * Cc[i]);
+    let q = smooth(1 - Wc[i] - .34, 1 - Wc[i] + .30, v) * Mc[i];
+    q *= 1 + .12 * jit[i] * (1 - q);
+    const h = HMAX * q; return h < HMIN ? 0 : Math.max(h - ROUND, .4);
+  };
+
+  // ---- view -------------------------------------------------------------------------------------------
+  const cvs = $('view'), ctx = cvs.getContext('2d'), stage = $('stage');
+  const view = { k: 1, ox: 0, oy: 0 };
+  function layout() {
+    const r = cvs.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    cvs.width = Math.round(r.width * dpr); cvs.height = Math.round(r.height * dpr);
+    view.k = Math.min(r.width / VB.w, (r.height - 40) / VB.h) * .96;
+    view.ox = (r.width - VB.w * view.k) / 2 - VB.x * view.k; view.oy = (r.height - 40 - VB.h * view.k) / 2 - VB.y * view.k; view.dpr = dpr;
+  }
+  function render() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+    ctx.setTransform(view.k * view.dpr, 0, 0, view.k * view.dpr, view.ox * view.dpr, view.oy * view.dpr);
+    if ($('showRef').checked && ref) { const r = refRect(); ctx.globalAlpha = .28; ctx.drawImage(ref, r.x, r.y, r.w, r.h); ctx.globalAlpha = 1; }
+    if (!SD) { ctx.save(); ctx.setLineDash([10 / view.k, 8 / view.k]); ctx.strokeStyle = 'rgba(36,255,99,.7)'; ctx.lineWidth = 1.5 / view.k; ctx.strokeRect(0, 0, W, H); ctx.restore(); return; }
+    const path = new Path2D();
+    for (let i = 0; i < NE; i++) { const hh = sizeAt(i); if (!hh) continue; const x = EP[2*i], y = EP[2*i+1];
+      path.moveTo(x, y - hh); path.lineTo(x + hh, y); path.lineTo(x, y + hh); path.lineTo(x - hh, y); path.closePath(); }
+    ctx.fillStyle = ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * ROUND; ctx.lineJoin = 'round'; ctx.fill(path); ctx.stroke(path);
+    // safe area: the frame the studio and the hero use; the graphic is not cropped to it
+    ctx.save(); ctx.setLineDash([10 / view.k, 8 / view.k]); ctx.strokeStyle = 'rgba(36,255,99,.7)'; ctx.lineWidth = 1.5 / view.k;
+    ctx.strokeRect(0, 0, W, H); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(36,255,99,.85)'; ctx.font = `${12 / view.k}px ui-monospace, Menlo, monospace`;
+    ctx.fillText(`KADR ${W} × ${H} · STUDIO I HERO`, 8 / view.k, H + 18 / view.k); ctx.restore();
+    if ($('showGuide').checked) {
+      // outline: cells on the mask's edge
+      ctx.fillStyle = 'rgba(36,255,99,.55)';
+      for (let y = 1; y < gh - 1; y++) for (let x = 1; x < gw - 1; x++) { const p = y * gw + x;
+        if (mask[p] && (!mask[p-1] || !mask[p+1] || !mask[p-gw] || !mask[p+gw])) ctx.fillRect(x * s + OX, y * s + OY, s, s); }
+      if (linesMode) return;
+      ctx.strokeStyle = '#24ff63'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath();
+      CORE.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+      if (S.coreLen < 5) { ctx.beginPath(); ctx.arc(CORE[0][0], CORE[0][1], 10, 0, TAU); ctx.fillStyle = '#24ff63'; ctx.fill(); }
+    }
+  }
+
+  // ---- update chain -------------------------------------------------------------------------------------
+  let dirtyMask = true, dirtyDist = true, raf = 0;
+  function update() {
+    raf = 0;
+    if (!ref) { render(); return; }
+    if (dirtyMask) { if (!computeMask()) { SD = null; toast('Nie widzę kształtu — zmień próg albo zaznacz „Odwróć”'); render(); dirtyMask = false; return; } dirtyMask = false; dirtyDist = true; }
+    if (dirtyDist) { buildCore(); sampleDistances(); dirtyDist = false; if (!linesMode && $('autoK').checked) { S.K = autoK(); sync(); } }
+    modeUI();
+    layout(); computeFields(); render();
+    const lines = new Set(); for (let i = 0; i < NE; i++) if (sizeAt(i)) lines.add(Math.round(Cc[i]));
+    const n = lines.size, word = n === 1 ? 'linia' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'linie' : 'linii';
+    $('info').textContent = linesMode ? `${refName} · linie z grafiki · ${n} ${word}` : `${refName} · ${n} ${word} · K ${S.K}`;
+  }
+  const schedule = (level) => { if (level >= 2) dirtyMask = true; if (level >= 1) dirtyDist = true; if (!raf) raf = setTimeout(update, 0); };   // a timer, not rAF: it also recomputes in a background tab
+  const LEVEL = { scale: 2, dx: 2, dy: 2, thr: 2, round: 2, coreLen: 1, coreAng: 1, coreBend: 1, warp: 1, warpLines: 1, period: 1 };
+
+  // ---- panel ------------------------------------------------------------------------------------------
+  const decimals = st => (String(st).split('.')[1] || '').length;
+  const rowsOf = list => list.map(([k, label, , min, max, step, hint]) => `
+    <div class="param" data-k="${k}">
+      <div class="top"><span class="name">${label}</span><input type="number" min="${min}" max="${max}" step="${step}" aria-label="${label}"></div>
+      ${hint ? `<div class="hint">${hint}</div>` : ''}
+      <input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}">
+    </div>`).join('');
+  $('pShape').innerHTML = rowsOf(P.shape); $('pCore').innerHTML = rowsOf(P.core); $('pLines').innerHTML = rowsOf(P.lines);
+  const rows = [...document.querySelectorAll('.param')];
+  const stepOf = k => ALL.find(p => p[0] === k)[5];
+  function sync() {
+    rows.forEach(row => { const k = row.dataset.k, v = +S[k];
+      row.querySelector('[type=range]').value = v;
+      const num = row.querySelector('[type=number]'); if (document.activeElement !== num) num.value = v.toFixed(decimals(stepOf(k)));
+      row.querySelector('.name').classList.toggle('changed', Math.abs(v - DEF[k]) > 1e-9); });
+  }
+  rows.forEach(row => {
+    const k = row.dataset.k;
+    const set = v => { if (!Number.isFinite(v)) return; S[k] = v; if (k === 'K') $('autoK').checked = false; save(); sync(); schedule(LEVEL[k] || 0); };
+    row.querySelector('[type=range]').addEventListener('input', e => set(+e.target.value));
+    row.querySelector('[type=number]').addEventListener('input', e => set(parseFloat(e.target.value)));
+    row.querySelector('[type=number]').addEventListener('blur', sync);
+  });
+  $('autoK').addEventListener('change', () => schedule(1));
+  $('invert').addEventListener('change', () => { S.invert = $('invert').checked; schedule(2); });
+  $('fill').addEventListener('change', () => { S.fill = $('fill').checked; schedule(2); });
+  S.invert = false; S.fill = true; S.mode = 'auto';
+  $('mode').addEventListener('change', () => { S.mode = $('mode').value; schedule(2); });
+  // which controls apply: in the lines mode the graphic sets the lines, so the core and K do nothing
+  function modeUI() {
+    const pct = Math.round(holeFrac * 100);
+    $('modeNote').textContent = linesMode
+      ? `Linie z grafiki${S.mode === 'auto' ? ` (wykryte: ${pct}% kształtu to przerwy między pasami)` : ''}. Pasy grafiki stają się liniami; grubość 0,48 i organiczność 0 dają krawędzie dokładnie jak w źródle. Przerwy węższe niż raster rombów (ok. 14 px) się zlewają.`
+      : `Sylwetka: nowe linie wokół rdzenia${S.mode === 'auto' ? ` (wykryte, ${pct}% przerw)` : ''}.`;
+    $('coreSec').classList.toggle('dim', linesMode);
+    $('hint').textContent = linesMode ? 'Linie z grafiki' : 'Kliknij podgląd, żeby ustawić rdzeń';
+    $('autoKRow').classList.toggle('dim', linesMode);
+    ['K', 'soft', 'period', 'warp'].forEach(k => document.querySelector(`.param[data-k="${k}"]`).classList.toggle('dim', linesMode));
+    document.querySelector('.param[data-k="warpLines"]').classList.toggle('dim', !linesMode);
+    document.querySelector('label.check input#fill').parentElement.classList.toggle('dim', linesMode);
+  }
+  $('showRef').addEventListener('change', () => render());
+  $('showGuide').addEventListener('change', () => render());
+  $('autoCore').addEventListener('click', () => { S.coreX = S.coreY = null; schedule(1); });
+  $('reset').addEventListener('click', () => { Object.assign(S, DEF); S.coreX = S.coreY = null; S.mode = 'auto'; $('mode').value = 'auto'; $('autoK').checked = true; save(); sync(); schedule(2); toast('Przywrócono domyślne ustawienia'); });
+  cvs.addEventListener('click', e => { if (!SD || linesMode) return; const r = cvs.getBoundingClientRect();
+    S.coreX = (e.clientX - r.left - view.ox) / view.k; S.coreY = (e.clientY - r.top - view.oy) / view.k; schedule(1); });
+
+  // ---- loading a reference ---------------------------------------------------------------------------
+  async function loadImage(file) {
+    let blob = file;
+    if (/svg/.test(file.type) || /\.svg$/i.test(file.name)) {
+      const svg = new DOMParser().parseFromString(await file.text(), 'image/svg+xml').documentElement;
+      if (!svg || svg.nodeName.toLowerCase() !== 'svg') throw new Error(`${file.name}: to nie jest poprawny plik SVG`);
+      const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      const bad = v => !v || /%$/.test(v) || !parseFloat(v);
+      if ((bad(svg.getAttribute('width')) || bad(svg.getAttribute('height'))) && vb.length === 4) { svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); }
+      blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+    }
+    const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
+    try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error(`Nie udało się otworzyć pliku ${file.name}`); }
+    // keep a raster copy, so the object URL can go and the picture survives redraws
+    const iw = img.naturalWidth || 1000, ih = img.naturalHeight || 1000, k = Math.min(1, 2400 / Math.max(iw, ih));
+    const c = document.createElement('canvas'); c.width = Math.round(iw * k); c.height = Math.round(ih * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    return c;
+  }
+  function setRef(img, name) {
+    ref = img; refName = name; $('name').value = name;
+    $('refInfo').textContent = `${img.width} × ${img.height} px`;
+    const t = $('refThumb'), g = t.getContext('2d'), k = Math.min(t.width / img.width, t.height / img.height);
+    g.clearRect(0, 0, t.width, t.height); g.drawImage(img, (t.width - img.width * k) / 2, (t.height - img.height * k) / 2, img.width * k, img.height * k);
+    S.coreX = S.coreY = null; schedule(2);
+  }
+  async function useFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type) && !/\.(svg|png|jpe?g|webp)$/i.test(file.name)) { toast(`${file.name}: obsługuję SVG, PNG, JPG i WebP`); return; }
+    try { setRef(await loadImage(file), file.name.replace(/\.[^.]+$/, '')); toast(`Wczytano ${file.name}`); }
+    catch (e) { toast(e.message); }
+  }
+  const fileIn = $('file');
+  $('load').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { useFile(fileIn.files[0]); fileIn.value = ''; });
+  let dragDepth = 0;
+  stage.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; stage.classList.add('drop'); });
+  stage.addEventListener('dragover', e => e.preventDefault());
+  stage.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; stage.classList.remove('drop'); } });
+  stage.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; stage.classList.remove('drop'); useFile(e.dataTransfer.files[0]); });
+  addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault());
+
+  // a sample to start from: a head in profile (the same outline as morph-studio/shapes/head_profile.py)
+  function sample() {
+    const PROFILE = [[740,205],[590,228],[455,300],[360,420],[308,580],[300,760],[330,930],[395,1075],[468,1180],[500,1300],[498,1470],[480,1650],[470,1840],[500,2000],
+      [930,2000],[940,1840],[935,1640],[945,1460],[965,1375],[1030,1318],[1098,1290],[1136,1250],[1144,1196],[1128,1158],[1146,1124],[1134,1092],[1162,1062],[1150,1028],
+      [1170,1004],[1232,972],[1214,930],[1168,852],[1146,796],[1166,752],[1160,672],[1128,552],[1064,425],[968,300],[858,232]];
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.beginPath();
+    const n = PROFILE.length, P_ = i => PROFILE[(i + n) % n];
+    g.moveTo(...P_(0));
+    for (let i = 0; i < n; i++) { const p0 = P_(i - 1), p1 = P_(i), p2 = P_(i + 1), p3 = P_(i + 2);
+      g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); }
+    g.fill();
+    S.scale = 1; S.dx = 0; S.dy = 0; S.fadeLow = .12; sync();
+    setRef(c, 'przyklad-glowa');
+    S.coreX = 650; S.coreY = 770; S.coreAng = 70; S.coreLen = 300; sync();
+  }
+
+  // ---- export -----------------------------------------------------------------------------------------
+  const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  const encI16 = a => b64(new Uint8Array(Int16Array.from(a, v => Math.max(-32000, Math.min(32000, Math.round(v * 1000)))).buffer));
+  const encU8 = a => b64(Uint8Array.from(a, v => Math.round(Math.max(0, Math.min(1, v)) * 255)));
+  const shapeName = () => ($('name').value || refName || 'ksztalt').trim().replace(/[\\/:*?"<>|]+/g, '-');
+  const shape = () => ({ type: 'blend-shape', v: 1, name: shapeName(), N, W, H, enc: { c: encI16(onCanvas(Cc)), f: null, w: encU8(onCanvas(Wc)), m: encU8(onCanvas(Mc)) } });
+  // anything drawn outside the frame? (the studio and the hero only have the frame)
+  const outside = () => { for (let i = 0; i < NE; i++) { const x = EP[2*i], y = EP[2*i+1]; if ((x < -14 || y < -14 || x > W + 14 || y > H + 14) && sizeAt(i)) return true; } return false; };
+  const frameNote = () => outside() ? ` Studio i hero mają tylko kadr ${W} × ${H}; część poza nim zostaje w pełnym SVG.` : '';
+  const download = (text, name, type) => { const a = Object.assign(document.createElement('a'), { download: name, href: URL.createObjectURL(new Blob([text], { type })) });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const ready = () => { if (!SD) { toast('Najpierw wczytaj grafikę z wyraźnym kształtem'); return false; } return true; };
+  function svgOf(full) {
+    const parts = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < NE; i++) { const hh = sizeAt(i); if (!hh) continue; const x = EP[2*i], y = EP[2*i+1];
+      if (!full && (x + hh < 0 || y + hh < 0 || x - hh > W || y - hh > H)) continue;
+      x0 = Math.min(x0, x - hh); y0 = Math.min(y0, y - hh); x1 = Math.max(x1, x + hh); y1 = Math.max(y1, y + hh);
+      parts.push(`M${x.toFixed(1)} ${(y - hh).toFixed(1)}l${hh.toFixed(1)} ${hh.toFixed(1)}l${(-hh).toFixed(1)} ${hh.toFixed(1)}l${(-hh).toFixed(1)} ${(-hh).toFixed(1)}z`); }
+    // frame: the 1480 × 1891 canvas, clipped; full: the whole drawing plus a margin
+    const m = 60, b = full ? { x: Math.floor(x0 - m), y: Math.floor(y0 - m), w: Math.ceil(x1 - x0 + 2 * m), h: Math.ceil(y1 - y0 + 2 * m) } : { x: 0, y: 0, w: W, h: H };
+    const vb = `${b.x} ${b.y} ${b.w} ${b.h}`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${b.w}" height="${b.h}" viewBox="${vb}">\n<title>Comp AI Blend motif — ${shapeName()}</title>\n` +
+      `<defs><clipPath id="c"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"/></clipPath></defs>\n` +
+      `<rect id="background" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#000000"/>\n` +
+      `<g clip-path="url(#c)"><path id="motif" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="${(2 * ROUND).toFixed(1)}" stroke-linejoin="round" d="${parts.join('')}"/></g>\n</svg>\n`;
+  }
+  const dlg = $('exportDlg');
+  $('svg').addEventListener('click', () => {
+    if (!ready()) return;
+    $('dlgNote').textContent = outside() ? `Część grafiki wychodzi poza kadr ${W} × ${H}.` : `Cała grafika mieści się w kadrze ${W} × ${H}; pełna wersja jest przycięta do samego rysunku.`;
+    dlg.showModal();
+  });
+  dlg.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.v; dlg.close();
+    if (v !== 'frame' && v !== 'full') return;
+    const name = shapeName() + (v === 'full' ? '-pelna' : '') + '.svg';
+    download(svgOf(v === 'full'), name, 'image/svg+xml'); toast(`Zapisano ${name}`);
+  }));
+  $('json').addEventListener('click', () => { if (!ready()) return;
+    download(JSON.stringify(shape()), shapeName() + '.blend.json', 'application/json'); toast(`Zapisano ${shapeName()}.blend.json — wczytaj go w studiu przyciskiem „Dodaj pliki…”.${frameNote()}`); });
+  $('toStudio').addEventListener('click', () => {
+    if (!ready()) return;
+    const KEY = 'blend-morph-studio-v1';
+    try {
+      const st = JSON.parse(localStorage.getItem(KEY) || '{}'); st.custom = st.custom || [];
+      const sh = shape(); st.custom.push({ key: 'g' + Date.now().toString(36), name: sh.name, enc: sh.enc });
+      localStorage.setItem(KEY, JSON.stringify(st));
+      toast(`„${sh.name}” jest w bibliotece studia. Otwarte studio dostanie go od razu, zamknięte po otwarciu. Działa, gdy oba narzędzia otwierasz tak samo (z dysku albo z localhost).${frameNote()}`);
+    } catch (e) { toast('Przeglądarka nie pozwoliła zapisać — użyj „Pobierz kształt (.json)”'); }
+  });
+
+  const accuracy = () => {
+    if (!bands || !SD) return null;
+    let n = 0, ok = 0;
+    for (let i = 0; i < NE; i++) { const x = EP[2*i], y = EP[2*i+1]; if (sampleSD(x, y) < 20) continue;
+      const gx = Math.min(gw - 1, ((x - OX) / s) | 0), gy = Math.min(gh - 1, ((y - OY) / s) | 0), src = bands[gy * gw + gx];
+      const drawn = sizeAt(i) > HMAX * .35; n++; if (!!src === drawn) ok++; }
+    return n ? ok / n : null;
+  };
+  window.styleGen = { accuracy, svgOf, outside, onCanvas: () => onCanvas(Cc), S, setRef, useFile, sample, state: () => ({ K: S.K, core: CORE[0], ready: !!SD, linesMode, holeFrac, bandCount }), sizeAt: i => sizeAt(i), get NE() { return NE; }, N };
+
+  new ResizeObserver(() => { layout(); render(); }).observe(stage);
+  layout(); sync(); sample();
+})();
+</script>
+</body>
+</html>
