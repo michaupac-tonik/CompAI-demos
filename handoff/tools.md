@@ -64,7 +64,7 @@ code by hand.
 
 ## 2. Map of the current site — `handoff/sitemap/comp-ai-sitemap-current-v03.html`
 
-Also published at https://compai-demos-dev-spec.vercel.app/comp-ai-sitemap-current-v03.html (same file).
+Also published at https://compai-demos-dev-spec.vercel.app/comp-ai-sitemap-current-v03.html (the same map; the copy here drops the contact line).
 
 A map of the **current** trycomp.ai (as-is on 16.10.2026; /pricing checked on the live site on 21.10): **29 templates and
 264 URLs**, each broken into its sections. It is not a new design. Every section of the current site is assigned to a module,
