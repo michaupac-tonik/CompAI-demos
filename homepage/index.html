@@ -3064,6 +3064,16 @@
     /* 06's head was centred on a phone: left, as every other section */
     html:not(#_) #sec-06 .head-06, html:not(#_) #sec-06 .head-06 :is(h2, p, div) { text-align: left; justify-items: start; align-items: start; margin-inline: 0; }
     html:not(#_) :is(.shift .shift-switch, .sec-04 .tags-04, .sec-05 .steps-05, .sec-06 .stage-06, .sec-07 .acts-07, .s8p-grid, #sec-08-faq .sec-08-faq) { margin-top: 48px; }
+    /* 04: the head first, as in every other section; then the print, square, with its card top left and the reply time
+       bottom right (it sat on the card); then the switch and the chat */
+    html:not(#_) .sec-04 .txt-04 { display: contents; }
+    html:not(#_) .sec-04 .grid-04 > * , html:not(#_) .sec-04 .txt-04 > * { min-width: 0; }
+    html:not(#_) .sec-04 :is(.eyebrow-04, #sec-04-title, .lead-04) { order: 1; }
+    html:not(#_) .sec-04 .art-04 { order: 2; height: auto; aspect-ratio: 1 / 1; margin-top: 48px; }
+    html:not(#_) .sec-04 :is(.tags-04, .chat-04) { order: 3; }
+    html:not(#_) .sec-04 .tags-04 { margin-top: 40px; }
+    html:not(#_) .sec-04 .fc.a { left: 16px; top: 16px; width: min(260px, calc(100% - 64px)); }
+    html:not(#_) .sec-04 .fc.d { left: auto; top: auto; right: 16px; bottom: 16px; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
