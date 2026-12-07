@@ -3246,6 +3246,21 @@
     html:not(#_) .sec-05 .steps-05 { margin-top: 48px; }
     html:not(#_) .sec-05 .acts-05 { margin-top: 48px; }
     html:not(#_) .sec-05 .chart-05 { margin-top: 48px; }
+    /* 05 as on a phone (Tablet 8): Story sits on its type's title line and unfolds the card under the description (scripts move
+       the cards into the list below 1024); Add framework brings the chart into view first, then drops the framework in */
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st { padding-right: 0; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b { justify-self: stretch; justify-content: space-between; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b .sb { position: static; translate: none; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > span:not(.n) { text-wrap: pretty; }
+    html:not(#_) .sec-05 .steps-05 li > .q-05 { grid-column: 1 / -1; display: none !important; width: auto; margin: 12px 0 0 !important; }
+    html:not(#_) .sec-05 .steps-05 li > .q-05.open { display: block !important; }
+    html:not(#_) .sec-05 .bars-05 { padding-top: 0 !important; }
+    html:not(#_) .sec-05 .q-05 .qb.out { opacity: 1; transform: none; filter: none; }
+    html:not(#_) .sec-05 .q-05 .qb > :not(.hd), html:not(#_) .sec-05 .q-05 .qb .hd > :not(.tg) { transition: opacity .28s ease, transform .28s ease, filter .28s ease; }
+    html:not(#_) .sec-05 .q-05 .qb.out > :not(.hd), html:not(#_) .sec-05 .q-05 .qb.out .hd > :not(.tg) { animation: none; opacity: 0; transform: translateY(6px); filter: blur(4px); }
+    html:not(#_) .sec-05 .steps-05 .q-05 { touch-action: pan-y; overflow: hidden; contain: layout paint; }
+    html.v05-d:not(#_) .sec-05 .q-05.open .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.open .ft { animation-name: s05unfoldP; }
+    html.v05-d:not(#_) .sec-05 .q-05.closing .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.closing .ft { animation-name: s05foldP; }
   }
   @keyframes accIn { from { opacity: 0; transform: translateY(6px); } }
   @media (max-width: 1023px) { html:not(#_) .sec-08-q::details-content { transition: none; } }
@@ -7365,7 +7380,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PLUS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6"/></svg>';
   const QM = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 11.5c0-3.4 1.6-5.6 4.4-6.5l.5 1.4C7.3 7 6.5 8.2 6.4 9.8H8.6V15H4zm7.6 0c0-3.4 1.6-5.6 4.4-6.5l.5 1.4c-1.6.6-2.4 1.8-2.5 3.4h2.2V15h-4.6z" fill="currentColor"/></svg>';
-  const narrow = matchMedia('(max-width: 767px)');      // a phone: the chart sits under the list, the cards in the list
+  const narrow = matchMedia('(max-width: 1023px)');      // a phone or a tablet: the chart sits under the list, the cards in the list
   const OPEN = { duration: 560, easing: 'cubic-bezier(.2,.7,.1,1)' }, FOLD = { duration: 420, easing: 'cubic-bezier(.55,0,.25,1)' }, INTENT = 140;
   const chart = sec.querySelector('.chart-05'), cols = [...sec.querySelectorAll('.col-05')], xs = [...sec.querySelectorAll('.x-05 li')], steps = [...sec.querySelectorAll('.steps-05 li')];
   const cards = [...sec.querySelectorAll('.q-05[data-q]')].map((card, j) => {
@@ -7443,12 +7458,12 @@
 })();
 </script>
 <script>
-/* mobile (below 768): 05's story cards sit in the list, under their customer type; back over their bars above that */
+/* mobile and tablet (below 1024): 05's story cards sit in the list, under their customer type; back over their bars above that */
 (() => {
   const sec = document.getElementById('sec-05'); if (!sec) return;
   const steps = [...sec.querySelectorAll('.steps-05 li')], cols = [...sec.querySelectorAll('.col-05')];
   const cards = [...sec.querySelectorAll('.q-05[data-q]')].map(card => { const col = card.closest('.col-05'); return { card, col, next: card.nextSibling, li: steps[cols.indexOf(col)] }; });
-  const mq = matchMedia('(max-width: 767px)');
+  const mq = matchMedia('(max-width: 1023px)');
   const place = () => cards.forEach(c => { if (!c.li) return;
     if (mq.matches) { if (c.card.parentElement !== c.li) c.li.append(c.card); }
     else if (c.card.parentElement !== c.col) c.col.insertBefore(c.card, c.next && c.next.parentNode === c.col ? c.next : null); });
