@@ -1,13 +1,15 @@
 # Comp AI — homepage
 
 Design reference for the new Comp AI homepage, built as one static HTML page.
-This branch holds only what development needs; exploration and earlier rounds live in `archive/*` branches.
+`main` is the only version: desktop, tablet and phone. Earlier rounds and working branches are kept as `archive/*` tags.
+New to the repo? Read [HANDOFF.md](HANDOFF.md): git workflow, breakpoints, house rules, Vercel.
 
 ## Files
 
 ```
+HANDOFF.md              how to work on this repo (start here)
 homepage/
-  index.html            the homepage: all sections, styles and scripts in one file
+  index.html            the homepage: all sections, styles and scripts in one file (desktop ≥1024, tablet 768–1023, phone ≤767)
   assets/img/           logo (mark + wordmark), nav chevron, share image (og:image), G2 mark (official, white); customers/: customer logos from their own sites (Zernio, Luthor AI, RiskInMind)
   assets/js/            shapes-phase.js: data for the hero's fingerprint print
   assets/fonts/         Favorit fonts (not in git, see Fonts)
@@ -43,5 +45,6 @@ Favorit Mono is a trial cut in this reference; production needs the licensed fil
 | Version | Date | Where |
 |---|---|---|
 | Demo shown to the client | 24.11.2026, 13:07 | tag `homepage-demo-2026-11-24` |
-| Clean copy after the meeting fixes | 24.11.2026, evening | `main` |
-| v3 (this round) | from 25.11.2026 | `homepage-v3` |
+| Clean copy after the meeting fixes | 24.11.2026, evening | tag `archive/main-2026-11` |
+| v3 desktop (client round) | 25.11–27.11.2026 | tag `archive/homepage-v3` |
+| v3 desktop + phone + tablet | from 07.12.2026 | `main` |
