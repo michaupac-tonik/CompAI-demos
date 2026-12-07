@@ -3109,6 +3109,27 @@
     @media (max-width: 374px) { html:not(#_) .sec-07.sec-07 .nums-07.nums-07 dd { font-size: var(--fs-lead-l); } }      /* "$400K+" at 24 is wider than its third of a 320 card */
     /* the entrances on a phone: shorter, and the steps between elements halved (.7 to .9 s with .12 s steps felt late) */
     html.js:not(#_) main section:not(.hero) .rv { transition-duration: .5s; transition-delay: calc(var(--d, 0) * .06s); }
+    /* 08 pricing: full-width head, more air above the builder; the builder folds into an accordion (one step open, the
+       closed ones show the pick) and the presets sit above it, so the whole card fits one screen */
+    html:not(#_) .s8p-head { max-width: none; }
+    html:not(#_) #sec-08-price .s8p-grid { row-gap: 0; }
+    html:not(#_) #sec-08-price .s8p-grid > .s8p-presets { order: 1; margin-top: 64px; }
+    html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 2; margin-top: 16px; }
+    html:not(#_) #sec-08-price .s8p-presets button { white-space: nowrap; }
+    @media (max-width: 374px) { html:not(#_) #sec-08-price .s8p-presets { gap: 12px; } }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow { padding: 0; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend { margin: 0; padding: 16px 0; cursor: pointer; align-items: center; -webkit-tap-highlight-color: transparent; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .qv { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 14px/1.3 var(--sans); color: rgba(252,252,252,.6); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic { flex: none; width: 12px; height: 12px; position: relative; color: rgba(252,252,252,.6); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::before, html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::after { content: ""; position: absolute; left: 0; top: 50%; width: 12px; height: 1px; background: currentColor; transition: transform .25s ease; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::after { transform: rotate(90deg); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .ic::after { transform: rotate(0deg); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow:not(.open) legend small { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .qv { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .ic { margin-left: auto; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow:not(.open) .sec-08-chips { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open .sec-08-chips { padding-bottom: 20px; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum > .sec-08-mono, html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum .sec-08-qlist { display: none; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
@@ -5994,6 +6015,32 @@
     quote.addEventListener('click', e => { if (e.target.closest('.sec-08-chip')) mark(); });
     update(); mark();
   }
+})();
+</script>
+<script>
+/* 08 pricing on a phone: the four builder steps fold into an accordion; a closed step shows what is picked, a picked
+   size or audit opens the next step. Wider screens get the form back as it was. */
+(() => {
+  const form = document.querySelector('#sec-08-price .sec-08-qform'); if (!form) return;
+  const rows = [...form.querySelectorAll('.sec-08-qrow')], mq = matchMedia('(max-width: 767px)');
+  const picked = g => [...g.querySelectorAll('.sec-08-chip')].filter(c => c.getAttribute('aria-pressed') === 'true' || c.getAttribute('aria-checked') === 'true').map(c => c.textContent);
+  const parts = rows.map(r => { const lg = r.querySelector('legend'), qv = document.createElement('span'), ic = document.createElement('i');
+    qv.className = 'qv'; ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true'); return { r, lg, qv, ic, g: r.querySelector('[data-q]') }; });
+  const fill = () => parts.forEach(p => { const v = picked(p.g); p.qv.textContent = v.length ? v.join(', ') : 'None yet'; });
+  const open = i => parts.forEach((p, j) => { const on = j === i; p.r.classList.toggle('open', on); p.lg.setAttribute('aria-expanded', on); });
+  parts.forEach((p, i) => {
+    const tog = () => { if (!form.classList.contains('acc')) return; open(p.r.classList.contains('open') ? -1 : i); };
+    p.lg.addEventListener('click', tog);
+    p.lg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+    p.g.addEventListener('click', e => { if (!form.classList.contains('acc') || !e.target.closest('.sec-08-chip')) return;
+      if (p.g.getAttribute('role') === 'radiogroup' && i < parts.length - 1) setTimeout(() => open(i + 1), 220); });
+  });
+  document.querySelector('#sec-08-price').addEventListener('click', () => setTimeout(fill, 0));
+  const place = () => { const on = mq.matches; form.classList.toggle('acc', on);
+    parts.forEach(p => { if (on) { p.lg.append(p.qv, p.ic); p.lg.tabIndex = 0; p.lg.setAttribute('role', 'button'); }
+      else { p.qv.remove(); p.ic.remove(); p.lg.removeAttribute('tabindex'); p.lg.removeAttribute('role'); p.lg.removeAttribute('aria-expanded'); p.r.classList.remove('open'); } });
+    if (on) { fill(); open(0); } };
+  place(); mq.addEventListener('change', place);
 })();
 </script>
 <script>
