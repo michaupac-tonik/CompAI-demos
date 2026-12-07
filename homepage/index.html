@@ -3215,6 +3215,12 @@
     html:not(#_) .shift .steps .k { font-family: var(--sans); font-size: var(--fs-title-m); line-height: 1.05; letter-spacing: -.04em; font-weight: 300; text-transform: none; }
     html:not(#_) .shift .steps li::before, html:not(#_) .shift .steps li::after { top: calc(var(--fs-title-m) * .475 - 2.7px); }
     html:not(#_) .shift .board { margin-top: 48px; }
+
+    /* 03 (Tablet 4): the print stays in its own box (its canvas ran 40% below it, over the paragraph) and fades out at its foot;
+       the text starts 40 under it, on black */
+    html:not(#_) .sec-03 .viz canvas.kv { inset: 0; top: 0; left: 0; width: 100%; height: 100%; }
+    html:not(#_) .sec-03 .shotd .viz { -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent); mask-image: linear-gradient(180deg, #000 70%, transparent); }
+    html:not(#_) .sec-03 .side { margin-top: 40px; }
   }
   @keyframes accIn { from { opacity: 0; transform: translateY(6px); } }
   @media (max-width: 1023px) { html:not(#_) .sec-08-q::details-content { transition: none; } }
