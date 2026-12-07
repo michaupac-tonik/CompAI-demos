@@ -12,9 +12,9 @@ in Chrome, and nothing in them is needed to build the page. Use them to tune the
 
 | Tool | Open (one file, works from disk) | Source | What it does |
 |---|---|---|---|
-| **Morph studio** (“studio przejść”) | `comp-ai-morph-studio.html` | `morph-studio/studio.html` | Shape A morphs into B (and on) on hover, with the hero's interactions (press, heat map, touch ripple, intro). Import SVG / PNG / JPG; export a new `shapes-phase.js`; copy the parameters |
-| **Press tuner** (“tuner nacisku”) | `comp-ai-hero-press-tuner.html` | `press-tuner/tuner.html` | A white print with sliders for every press and morph parameter, a list of shapes, file import |
-| **Style generator** (“generator stylu z grafiki”) | `comp-ai-style-generator.html` | `style-generator/generator.html` | Turns a reference graphic into a line illustration in the fingerprint style: from a silhouette it draws new lines around a core; from a line drawing it carries its bands onto the lines (about 97 % match). Export SVG, a `.blend.json` shape, or send it straight to the studio's library |
+| **Morph studio** (“studio przejść”) | `comp-ai-morph-studio.html` ([online](https://compai-homepage-v3-handoff.vercel.app/tools/comp-ai-morph-studio)) | `morph-studio/studio.html` | Shape A morphs into B (and on) on hover, with the hero's interactions (press, heat map, touch ripple, intro). Import SVG / PNG / JPG; export a new `shapes-phase.js`; copy the parameters |
+| **Press tuner** (“tuner nacisku”) | `comp-ai-hero-press-tuner.html` ([online](https://compai-homepage-v3-handoff.vercel.app/tools/comp-ai-hero-press-tuner)) | `press-tuner/tuner.html` | A white print with sliders for every press and morph parameter, a list of shapes, file import |
+| **Style generator** (“generator stylu z grafiki”) | `comp-ai-style-generator.html` ([online](https://compai-homepage-v3-handoff.vercel.app/tools/comp-ai-style-generator)) | `style-generator/generator.html` | Turns a reference graphic into a line illustration in the fingerprint style: from a silhouette it draws new lines around a core; from a line drawing it carries its bands onto the lines (about 97 % match). Export SVG, a `.blend.json` shape, or send it straight to the studio's library |
 | Test shape: head in profile | `morph-studio/shapes/head-profile-v01.svg` | `morph-studio/shapes/head_profile.py` | The head used in 04 and 06, drawn in the fingerprint style (pure Python, no dependencies) |
 
 The excluded tool: `comp-ai-hero-beam-lab` (an earlier hero direction, not used).
@@ -64,7 +64,7 @@ code by hand.
 
 ## 2. Map of the current site — `handoff/sitemap/comp-ai-sitemap-current-v03.html`
 
-Also published at https://compai-demos-dev-spec.vercel.app/comp-ai-sitemap-current-v03.html (the same map; the copy here drops the contact line).
+Online: https://compai-homepage-v3-handoff.vercel.app/sitemap/comp-ai-sitemap-current-v03
 
 A map of the **current** trycomp.ai (as-is on 16.10.2026; /pricing checked on the live site on 21.10): **29 templates and
 264 URLs**, each broken into its sections. It is not a new design. Every section of the current site is assigned to a module,

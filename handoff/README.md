@@ -8,6 +8,8 @@ use this file to see, measure and copy behaviour.
 
 ## Start here
 
+Preview of this version: https://compai-homepage-v3-handoff.vercel.app (tools under `/tools/`, the current-site map under `/sitemap/`; links in `tools.md`).
+
 1. Read [`../HANDOFF.md`](../HANDOFF.md) for the repo itself: getting the fonts, running the page, git workflow, the
    breakpoint house rules and how client previews are deployed.
 2. Run the page:
