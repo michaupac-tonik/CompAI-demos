@@ -3065,12 +3065,10 @@
     html:not(#_) #sec-06 .head-06, html:not(#_) #sec-06 .head-06 :is(h2, p, div) { text-align: left; justify-items: start; align-items: start; margin-inline: 0; }
     html:not(#_) :is(.shift .shift-switch, .sec-04 .tags-04, .sec-05 .steps-05, .sec-06 .stage-06, .sec-07 .acts-07, .s8p-grid, #sec-08-faq .sec-08-faq) { margin-top: 48px; }
     /* 04: the head first, as in every other section; then the print, square, with its card top left and the reply time
-       bottom right (it sat on the card); then the switch and the chat */
-    html:not(#_) .sec-04 .txt-04 { display: contents; }
-    html:not(#_) .sec-04 .grid-04 > * , html:not(#_) .sec-04 .txt-04 > * { min-width: 0; }
-    html:not(#_) .sec-04 :is(.eyebrow-04, #sec-04-title, .lead-04) { order: 1; }
-    html:not(#_) .sec-04 .art-04 { order: 2; height: auto; aspect-ratio: 1 / 1; margin-top: 48px; }
-    html:not(#_) .sec-04 :is(.tags-04, .chat-04) { order: 3; }
+       bottom right (it sat on the card); then the switch and the chat. A script moves the window between the lead and the
+       switch (display: contents on .txt-04 did the same in CSS, but Safari on iOS then painted nothing from 03 down) */
+    html:not(#_) .sec-04 .txt-04 { padding-top: 0; }
+    html:not(#_) .sec-04 .art-04 { flex: none; height: auto; aspect-ratio: 1 / 1; margin-top: 48px; }
     html:not(#_) .sec-04 .tags-04 { margin-top: 40px; }
     html:not(#_) .sec-04 .fc.a { left: 16px; top: 16px; width: min(260px, calc(100% - 64px)); }
     html:not(#_) .sec-04 .fc.d { left: auto; top: auto; right: 16px; bottom: 16px; }
@@ -4592,6 +4590,16 @@
 })();
 </script>
 <!-- @section:03 js:end -->
+<script>
+/* mobile (below 768): 04's window sits between the lead and the switch; back in its own column above that */
+(() => {
+  const sec = document.getElementById('sec-04'); if (!sec) return;
+  const art = sec.querySelector('.art-04'), grid = sec.querySelector('.grid-04'), tags = sec.querySelector('.tags-04'); if (!art || !grid || !tags) return;
+  const mq = matchMedia('(max-width: 767px)');
+  const place = () => { if (mq.matches) { if (art.parentElement !== tags.parentElement) tags.before(art); } else if (art.parentElement !== grid) grid.prepend(art); };
+  place(); mq.addEventListener('change', place);
+})();
+</script>
 <!-- @section:04 js:start -->
 <script>
 // 04 · the people. The print of sections 02/03 is pulled into the window on the left as the section rises; the end of the scroll is the end of the animation.
@@ -5060,8 +5068,8 @@
     // global fixes 24.11: the head appears with the UI (the same moment the text and chat come in), no scroll-linked pull from section 03
     prepOn = reduced ? true : prepOn ? top < vh : top < vh * .82;     // (hysteresis against flicker)
     const P = prepOn ? 1 : 0;
+    if (P > .35) reveal();      // first: the text and the chat must not wait on the print (if drawing it fails, the section stays readable)
     if (on) { on.near(top < vh * 1.6); on.set(P, prepOn); }
-    if (P > .35) reveal();
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(update); };
   addEventListener('scroll', kick, { passive: true }); addEventListener('resize', kick);
