@@ -306,6 +306,8 @@
   html.sheet-open { overflow: hidden; }
   html.sheet-open .site-nav { transform: none !important; }
   html.sheet-open .ui-switch { display: none; }      /* the prototype's Sharp / Rounded switch would cover Sign in */
+  /* the menu button's icon (MOBILE 07.12): hidden where the button says "Menu" */
+  .menu-btn .mb-i { display: none; }
   .sheet .sh-list { display: flex; flex-direction: column; }
   .sheet .sh-list > a, .sheet .sh-g > summary { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0;
     font: 300 var(--fs-title-m, 24px)/1.15 var(--sans); letter-spacing: -.03em; color: var(--white); border-bottom: 1px solid rgba(252,252,252,.14); }
@@ -2967,6 +2969,29 @@
     html:not(#_) .sec-03 .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); scroll-padding-inline: var(--edge); }
     html:not(#_) .sec-03 .tabs.at-end { -webkit-mask-image: none; mask-image: none; }
   }
+  @media (max-width: 1023px) {
+    /* Sharp only on phones and tablets: the prototype's Sharp / Rounded switch goes (07.12) */
+    html:not(#_) .ui-switch { display: none; }
+    /* NAV: a hamburger in place of the word "Menu"; it turns into an X while the menu is open */
+    html:not(#_) .menu-btn { width: 44px; justify-content: center; margin-right: -10px; }
+    html:not(#_) .menu-btn .mb-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    html:not(#_) .menu-btn .mb-i { display: block; position: relative; width: 22px; height: 12px; }
+    html:not(#_) .menu-btn .mb-i b { position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; transition: transform .3s var(--ease), top .3s var(--ease); }
+    html:not(#_) .menu-btn .mb-i b:first-child { top: 0; }
+    html:not(#_) .menu-btn .mb-i b:last-child { top: calc(100% - 1.5px); }
+    html:not(#_) .menu-btn[aria-expanded="true"] .mb-i b { top: calc(50% - .75px); }
+    html:not(#_) .menu-btn[aria-expanded="true"] .mb-i b:first-child { transform: rotate(45deg); }
+    html:not(#_) .menu-btn[aria-expanded="true"] .mb-i b:last-child { transform: rotate(-45deg); }
+  }
+  @media (max-width: 767px) {
+    /* NAV on a phone: no Book a demo in the bar (the hero and the menu carry it); the wordmark stays at every width */
+    html:not(#_) .nav-actions .btn-outline { display: none; }
+    html:not(#_) .mark .w { display: block; }
+    /* the announcement bar lower (was 44) */
+    :root { --bar: 32px; }
+    html:not(#_) .announce a { min-height: var(--bar); font-size: 13px; gap: 8px; }
+    html:not(#_) .announce .tag { padding: 2px 6px; font-size: 12px; }
+  }
   @media (max-width: 767px) {
     /* TYPE RAMP (mobile-skill method, 07.12), derived from the 1920 desktop sizes, not scaled: the larger the size, the harder it
        compresses; body stays. 68 -> 40, 53 -> 34, 33 -> 24, 26 -> 18, 20 -> 18, 16 -> 16, 14 -> 14, mono 13 -> 13.
@@ -3018,12 +3043,19 @@
     html:not(#_) .lt-logo svg { height: calc(var(--lh, 22px) * .8); }
     html:not(#_) .lt-all { font-size: 13px; }
 
-    /* RHYTHM (07.12): one number for every section on a phone, 72 top and bottom (56 read tight; was 40/56 to 104/64,
+    /* RHYTHM (07.12): one number for every section on a phone, 96 top and bottom (72 still read tight; was 40/56 to 104/64,
        section by section) */
-    html:not(#_) :is(#sec-04, #sec-05, #sec-06, #sec-07, #sec-08-price, #sec-08-faq, .quote-08) { padding-top: 72px; padding-bottom: 72px; }
-    html:not(#_) .quote-03 { padding-top: 72px; padding-bottom: 48px; }      /* 03's own body follows straight on (24 more) */
-    html:not(#_) .sec-03 { padding-bottom: 72px; }
-    html:not(#_) .sec-09 .cta-09 { padding-top: 72px; padding-bottom: 72px; }
+    html:not(#_) :is(#sec-04, #sec-05, #sec-06, #sec-07, #sec-08-price, #sec-08-faq, .quote-08) { padding-top: 96px; padding-bottom: 96px; }
+    html:not(#_) .quote-03 { padding-top: 96px; padding-bottom: 56px; }      /* 03's own body follows straight on */
+    html:not(#_) .sec-03 { padding-bottom: 96px; }
+    html:not(#_) .sec-09 .cta-09 { padding-top: 96px; padding-bottom: 96px; }
+    /* SECTION HEAD: the eyebrow sits with its heading (12, was 24); the lead 20 under the heading; 48 from the lead to the
+       section's body (was 18 to 36) */
+    html:not(#_) :is(.shift .eyebrow, .eyebrow-03, .eyebrow-04, .eyebrow-05, .eyebrow-06, .eyebrow-07, .sec-08-eyebrow) { margin-bottom: 12px; }
+    html:not(#_) :is(.sec-08-lead) { margin-top: 20px; }
+    /* 06's head was centred on a phone: left, as every other section */
+    html:not(#_) #sec-06 .head-06, html:not(#_) #sec-06 .head-06 :is(h2, p, div) { text-align: left; justify-items: start; align-items: start; margin-inline: 0; }
+    html:not(#_) :is(.shift .shift-switch, .sec-04 .tags-04, .sec-05 .steps-05, .sec-06 .stage-06, .sec-07 .acts-07, .s8p-grid, #sec-08-faq .sec-08-faq) { margin-top: 48px; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
@@ -3040,7 +3072,7 @@
 <script>
   /* alternative UI: set before the first paint, so the page never flashes the other version (?ui=round|sharp, else the last choice) */
   (() => { let v = new URLSearchParams(location.search).get('ui'); try { if (v) localStorage.setItem('compai-ui', v); else v = localStorage.getItem('compai-ui'); } catch (e) {}
-    if (v === 'round') document.documentElement.dataset.ui = 'round'; })();
+    if (v === 'round' && !matchMedia('(max-width: 1023px)').matches) document.documentElement.dataset.ui = 'round'; })();      /* MOBILE (07.12): Sharp only below 1024, no switch */
 </script>
 </head>
 <body>
@@ -3062,7 +3094,7 @@
       <button class="nav-ic theme" id="theme" type="button" role="switch" aria-checked="true" aria-label="Dark mode" title="Dark / light mode"><svg class="i-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg><svg class="i-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>
       <a class="btn btn-quiet" href="#"><span class="lb">Sign in</span></a>
       <a class="btn btn-outline" href="#demo"><span class="lb">Book a demo</span><svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5.5 3.5 10.5 8l-5 4.5" stroke-width="1.5" stroke-linecap="square"/></svg></a>
-      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sheet">Menu</button>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="sheet" aria-label="Menu"><span class="mb-t">Menu</span><i class="mb-i" aria-hidden="true"><b></b><b></b></i></button>
     </div>
   </div>
   <!-- mega menu (prototype): product module names are working names until the client confirms the list (D2) -->
@@ -3829,7 +3861,8 @@
   let wasLight = false;      // over a light section the nav turns dark-on-light; on the black menu it stays light
   const setMenu = open => { if (open) { wasLight = root.classList.contains('nav-light'); root.classList.remove('nav-light'); } else if (wasLight) root.classList.add('nav-light');
     sheet.hidden = !open; root.classList.toggle('sheet-open', open);
-    menuBtn.setAttribute('aria-expanded', open); menuBtn.textContent = open ? 'Close' : 'Menu'; };
+    menuBtn.setAttribute('aria-expanded', open); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    const t = menuBtn.querySelector('.mb-t'); if (t) t.textContent = open ? 'Close' : 'Menu'; };
   menuBtn.addEventListener('click', () => setMenu(sheet.hidden));
   sheet.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) { setMenu(false); menuBtn.focus(); } });

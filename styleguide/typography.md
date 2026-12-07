@@ -126,7 +126,7 @@ Set once as tokens (`--fs-*` and the sections' `--t-*`) in the MOBILE block at t
 | `eyebrow`, `label` (mono) | 13 | 13 |
 
 Floors: body 14, meta 12, nothing under 12. Weight follows size as on desktop (Light above 16, Book at 16 and below).
-Rhythm: every section 72 top and bottom; side padding 16. 768-1023 still uses the sections' own sizes.
+Rhythm: every section 96 top and bottom; side padding 16. Section head: eyebrow 12 above the heading, lead 20 under it, 48 to the body. 768-1023 still uses the sections' own sizes.
 
 ## Changes on 27.11 (general fixes)
 
