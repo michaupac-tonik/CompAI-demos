@@ -3083,6 +3083,12 @@
     html:not(#_) .sec-05 .steps-05 li > .q-05 { grid-column: 1 / -1; display: none !important; width: auto; margin: 8px 0 0 !important; }
     html:not(#_) .sec-05 .steps-05 li > .q-05.open { display: block !important; }      /* (html.v05-d sets block !important) */
     html:not(#_) .sec-05 .bars-05 { padding-top: 0 !important; }
+    /* 05 story card: while the story changes, its X stays put (the whole card faded, blurred and dropped 6 px, X included);
+       only the customer and the story change. Sideways swipes are the card's (the page still scrolls up and down) */
+    html:not(#_) .sec-05 .q-05 .qb.out { opacity: 1; transform: none; filter: none; }
+    html:not(#_) .sec-05 .q-05 .qb > :not(.hd), html:not(#_) .sec-05 .q-05 .qb .hd > :not(.tg) { transition: opacity .28s ease, transform .28s ease, filter .28s ease; }
+    html:not(#_) .sec-05 .q-05 .qb.out > :not(.hd), html:not(#_) .sec-05 .q-05 .qb.out .hd > :not(.tg) { animation: none; opacity: 0; transform: translateY(6px); filter: blur(4px); }      /* (the unfold's fill held them at 1; it plays again as the next story comes in) */
+    html:not(#_) .sec-05 .steps-05 .q-05 { touch-action: pan-y; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
@@ -5140,6 +5146,11 @@
     list.forEach((s, j) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', s.n + ' story'); b.setAttribute('aria-current', j === 0);
       b.addEventListener('click', () => st.go(j, true)); pg.append(b); });
     bar.addEventListener('animationend', () => st.go((st.cur + 1) % list.length));
+    // a sideways swipe turns to the next or the previous story (the dots are small for a finger)
+    let sx = 0, sy = 0, sw = false;
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; sw = true; }, { passive: true });
+    el.addEventListener('touchend', e => { if (!sw || !list.length) return; sw = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) st.go((st.cur + (dx < 0 ? 1 : list.length - 1)) % list.length, true); }, { passive: true });
     return st; });
   // the cycling starts when the chart is on screen (staggered between the two cards)
   const startCards = () => cards.forEach((c, j) => setTimeout(c.run, j * 2400));
@@ -7121,6 +7132,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const PLUS = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6"/></svg>';
   const QM = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 11.5c0-3.4 1.6-5.6 4.4-6.5l.5 1.4C7.3 7 6.5 8.2 6.4 9.8H8.6V15H4zm7.6 0c0-3.4 1.6-5.6 4.4-6.5l.5 1.4c-1.6.6-2.4 1.8-2.5 3.4h2.2V15h-4.6z" fill="currentColor"/></svg>';
+  const narrow = matchMedia('(max-width: 767px)');      // a phone: the chart sits under the list, the cards in the list
   const OPEN = { duration: 560, easing: 'cubic-bezier(.2,.7,.1,1)' }, FOLD = { duration: 420, easing: 'cubic-bezier(.55,0,.25,1)' }, INTENT = 140;
   const chart = sec.querySelector('.chart-05'), cols = [...sec.querySelectorAll('.col-05')], xs = [...sec.querySelectorAll('.x-05 li')], steps = [...sec.querySelectorAll('.steps-05 li')];
   const cards = [...sec.querySelectorAll('.q-05[data-q]')].map((card, j) => {
@@ -7158,11 +7170,18 @@
   // Enterprise has no story: pointing at it (the list, its bars, its name on the axis) plays the "Next framework" drop in its column
   const nb = sec.querySelector('button.fw-05.next'), EK = 2;
   if (nb && heads[EK]) { steps[EK].classList.add('has-st', 'has-nx'); const h = document.createElement('button'); h.type = 'button'; h.className = 'sb'; h.setAttribute('aria-label', 'Add a framework to the Enterprise column');
-    h.innerHTML = '<span>Add framework</span>' + PLUS; heads[EK].append(h); heads[EK].addEventListener('click', () => nb.click()); }
+    h.innerHTML = '<span>Add framework</span>' + PLUS; heads[EK].append(h);
+    // on a phone the chart is below the list: bring it into view first, then drop the framework in
+    heads[EK].addEventListener('click', () => { if (!narrow.matches) { nb.click(); return; }
+      const r = chart.getBoundingClientRect(), seen = r.top >= 0 && r.bottom <= innerHeight;
+      if (seen) { nb.click(); return; }
+      chart.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+      let done = false; const go = () => { if (done) return; done = true; removeEventListener('scrollend', go); setTimeout(() => nb.click(), 120); };
+      addEventListener('scrollend', go); setTimeout(go, 900); }); }
   // pointing: a short pause before anything opens, so a quick pass over the types does nothing
   let at = -1, wait = 0;
   // the Next framework drop runs only from the heading on the left; on the right it takes a click on the block itself
-  const hover = (k, left) => { if (k !== at) { cards.forEach(c => { if (c.col !== k) c.muted = false; }); if (k === EK && nb && left) nb.click(); } at = k;
+  const hover = (k, left) => { if (k !== at) { cards.forEach(c => { if (c.col !== k) c.muted = false; }); if (k === EK && nb && left && !narrow.matches) nb.click(); } at = k;
     cards.forEach(c => c.set(c.pinned || (c.col === k && !c.muted))); };
   const point = (k, left) => { clearTimeout(wait); wait = setTimeout(() => hover(k, left), INTENT); };
   const leave = () => { clearTimeout(wait); wait = setTimeout(() => { at = -1; cards.forEach(c => { c.muted = false; c.set(c.pinned); }); }, INTENT); };
