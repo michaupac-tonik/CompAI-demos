@@ -3141,6 +3141,10 @@
     html:not(#_) .sec-09 .cta-09-sub { font-size: var(--fs-lead-m); }
     html:not(#_) .sec-05 .steps-05 .q-05 .obj .t { font-size: var(--fs-label-s); }
     @media (max-width: 374px) { html:not(#_) .shift .shift-switch { gap: 14px; } }      /* the three labels on one line at 320 (label 13, was 12.5) */
+    /* 05 story card on a phone: one height animation (the card's own), and the story fades in and out without the blur */
+    html.v05-d:not(#_) .sec-05 .q-05.open .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.open .ft { animation-name: s05unfoldP; }
+    html.v05-d:not(#_) .sec-05 .q-05.closing .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.closing .ft { animation-name: s05foldP; }
+    html:not(#_) .sec-05 .steps-05 .q-05 { overflow: hidden; contain: layout paint; }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
@@ -3155,6 +3159,8 @@
   }
   @keyframes accIn { from { opacity: 0; transform: translateY(6px); } }
   @media (max-width: 1023px) { html:not(#_) .sec-08-q::details-content { transition: none; } }
+  @keyframes s05unfoldP { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes s05foldP { from { opacity: 1; } to { opacity: 0; } }
 </style>
 <script>
   /* alternative UI: set before the first paint, so the page never flashes the other version (?ui=round|sharp, else the last choice) */
@@ -6263,7 +6269,8 @@
     else { view.k = Math.min(view.w * .9 / (2 * S.rx), view.h / (2 * S.ry)); view.ox = view.w * .5 - S.cx * view.k; }
     view.oy = view.h * .54 - S.cy * view.k;      // a little low: the print's narrow foot is cut by the demo too
     if (phone) { const sub = host.querySelector('.q-sub'), top = sub ? sub.getBoundingClientRect().bottom - r.top + 32 : view.h * .5;
-      view.k = kP; view.ox = view.w * .5 - S.cx * view.k; view.oy = top - (S.cy - S.ry) * view.k; }      // its top 32 under the text; the demo cuts its foot
+      view.k = kP; view.ox = view.w * .5 - S.cx * view.k; view.oy = top - (S.cy - S.ry) * view.k; }
+    view.r0 = phone ? Math.max(0, Math.min(.9, (view.oy + (S.cy - S.ry) * view.k) / view.h)) : 0;      // the reveal runs over the print, not the whole section      // its top 32 under the text; the demo cuts its foot
   }
   const toShape = (cx, cy) => { const r = cvs.getBoundingClientRect();
     return [(cx - r.left - view.ox) / view.k, (cy - r.top - view.oy) / view.k]; };
@@ -6359,7 +6366,7 @@
       if (pz > .01) h *= 1 + .8 * pz * (1 - smooth(0, MIST_R * .7, Math.hypot(x - press.x, y - press.y)));
       if (out > 0) h *= outOf(i, x, y, out);
       if (revealT0 < 0) continue;
-      if (!reduced) { const rp = (now - revealT0) / REVEAL_MS; if (rp < 1.2) { const sy = Math.min(1, Math.max(0, (y * view.k + view.oy) / view.h)), th = sy * .84 + RJ[i] * .14; h *= smooth(th, th + .1, rp); } }
+      if (!reduced) { const rp = (now - revealT0) / REVEAL_MS; if (rp < 1.2) { const sy = Math.min(1, Math.max(0, ((y * view.k + view.oy) / view.h - (view.r0 || 0)) / (1 - (view.r0 || 0)))), th = sy * .84 + RJ[i] * .14; h *= smooth(th, th + .1, rp); } }
       if (h < cull) continue;
       const room = (A - r - .6) * (1 - 1.5 * g);          // diagonal neighbours touch at half-diagonal A
       { // 27.11: the top, where the canvas meets the 1,000+ block, fades out in smaller dots over FE px along a slow wavy line (no straight cut)
@@ -6493,7 +6500,11 @@
   // the gate: the logo block in (its entrance done) and wholly on screen, or already scrolled past; then a short beat
   let gateT = 0, inAt = logos && logos.classList.contains('in') ? -1e9 : 0;
   const ENTRANCE = 1800;      // the logo block's own entrance (its delay and fade) once it is in
-  const gate = () => { if (revealT0 >= 0 || gateT) return; if (!logos) { revealT0 = performance.now(); kick(); return; }
+  const gate = () => { if (revealT0 >= 0 || gateT) return;
+    // a phone (07.12): the logo block above is taller than the screen, so waiting for it held the print back; the print sits under
+    // the paragraph there, so it comes in as soon as the paragraph's foot is on screen
+    if (innerWidth < 768) { const sub = host.querySelector('.q-sub'); if ((sub || host).getBoundingClientRect().bottom < innerHeight * .96) { revealT0 = performance.now(); kick(); } return; }
+    if (!logos) { revealT0 = performance.now(); kick(); return; }
     const r = logos.getBoundingClientRect(), isIn = logos.classList.contains('in'), shown = isIn && r.top >= 0 && r.bottom <= innerHeight, past = r.bottom < 0;
     if (!(shown || past)) return;
     const wait = past ? 0 : Math.max(250, ENTRANCE - (performance.now() - inAt));
@@ -7476,11 +7487,10 @@
       a.onfinish = a.oncancel = () => { if (e._fa === a) { e.style.overflow = ''; e._fa = null; } }; });
   };
   // class-toggled rows: measure before the click's own handler, animate after it
-  const GROUPS = [['.sec-06 .commits', 'li'], ['.sec-06 .feed', 'li'], ['.sec-06 .ctl', '.ci'], ['.sec-05 .steps-05', 'li']];
+  const GROUPS = [['.sec-06 .commits', 'li'], ['.sec-06 .feed', 'li'], ['.sec-06 .ctl', '.ci']];      /* (05's story card animates its own height) */
   document.addEventListener('click', e => {
     if (reduced || !mq.matches) return;
     for (const [g, it] of GROUPS) { const box = e.target.closest(g); if (!box) continue;
-      if (e.target.closest('.q-05 .qb')) return;      /* (taps inside a story card change its quote, not the row) */
       const els = [...box.querySelectorAll(it)].filter(x => x.parentElement.closest(g) === box);
       const h0 = els.map(x => x.getBoundingClientRect().height);
       requestAnimationFrame(() => els.forEach((x, i) => { const h1 = x.getBoundingClientRect().height; if (Math.abs(h1 - h0[i]) < 1) return;
