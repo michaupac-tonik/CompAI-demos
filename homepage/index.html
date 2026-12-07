@@ -3280,9 +3280,9 @@
     html:not(#_) #sec-08-price { padding-top: 96px; padding-bottom: 96px; }
     html:not(#_) #sec-08-price .s8p-grid { margin-top: 48px; row-gap: 0; }
     /* the builder folds into the phone's accordion (Tablet 15: it was 880 tall open): one step open, the closed ones show the
-       pick; the presets sit above it, 48 under the steps, the builder 16 under them */
-    html:not(#_) #sec-08-price .s8p-grid > .s8p-presets { order: 1; margin-top: 48px; }
-    html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 2; margin-top: 16px; }
+       pick; the builder 48 under the steps, the presets 24 under the builder (Tablet 16: they were above it, as on a phone) */
+    html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 1; margin-top: 48px; }
+    html:not(#_) #sec-08-price .s8p-grid > .s8p-presets { order: 2; margin-top: 24px; }
     html:not(#_) #sec-08-price .s8p-presets button { white-space: nowrap; }
     html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow { padding: 0; }
     html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend { margin: 0; padding: 16px 0; cursor: pointer; align-items: center; -webkit-tap-highlight-color: transparent; }
