@@ -3294,6 +3294,10 @@
     html:not(#_) .sec-09 .col-09 li { font-size: 14px; line-height: 1.4; margin-top: 0; }      /* 14, as the phone's body floor (body-s is 13 here) */
     html:not(#_) .sec-09 .col-09 li + li { margin-top: 8px; }
     html:not(#_) .sec-09 .col-09 li a { font-size: inherit; }
+    /* MOTION (Tablet 20), as on a phone: the reveals without the blur (it re-rasterises whole text blocks every frame), shorter and
+       with half the steps; scripts start them as an element comes in, and nothing fades out at the top while scrolling */
+    html.js:not(#_) main section:not(.hero) .rv { transition-duration: .5s; transition-delay: calc(var(--d, 0) * .06s); }
+    html.js:not(#_) :is(.rv, [data-ui], .shift [data-in], .sec-03 .ui .it, .sec-03 .co li, .sec-04 .msg, .sec-03 .fx) { filter: none !important; }
     /* the builder folds into the phone's accordion (Tablet 15: it was 880 tall open): one step open, the closed ones show the
        pick; the builder 48 under the steps, the presets 24 under the builder (Tablet 16: they were above it, as on a phone) */
     html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 1; margin-top: 48px; }
@@ -3336,7 +3340,7 @@
    which on a narrow column fires late (or never, for a block taller than the screen). Below 768 px a single threshold is
    capped at .12 and a negative bottom margin at -4 %, so things start as they come in. Arrays of thresholds are left alone. */
 (() => {
-  if (!('IntersectionObserver' in window) || !matchMedia('(max-width: 767px)').matches) return;
+  if (!('IntersectionObserver' in window) || !matchMedia('(max-width: 1023px)').matches) return;      // phone and tablet (Tablet 20)
   const IO = window.IntersectionObserver;
   window.IntersectionObserver = function (cb, o) {
     o = Object.assign({}, o);
@@ -4868,7 +4872,7 @@
 /* mobile (below 768): the reveals start as soon as an element enters the screen (the sections wait until it is 12% in, and the
    page then felt late under a thumb); the sections' own observers still run, this one only comes first */
 (() => {
-  if (!matchMedia('(max-width: 767px)').matches || !('IntersectionObserver' in window)) return;
+  if (!matchMedia('(max-width: 1023px)').matches || !('IntersectionObserver' in window)) return;      // phone and tablet (Tablet 20)
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target); }), { rootMargin: '0px 0px 8% 0px' });
   document.querySelectorAll('main section:not(.hero) .rv').forEach(el => io.observe(el));
 })();
@@ -5445,7 +5449,7 @@
         el.style.setProperty('--fd', (goes ? (blocks.length - 1 - i) : i) * STEP + 'ms');      // folding: from the top down; coming back: from the bottom up
         el.classList.toggle('fold', goes); }); }); }));
   const chartEl = sec.querySelector('.chart-05');
-  if (chartEl) { if ('IntersectionObserver' in window) { const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io2.disconnect(); setTimeout(() => { countUp(); startCards(); }, matchMedia('(max-width: 767px)').matches ? 250 : 900); } }), { threshold: .3 }); io2.observe(chartEl); }
+  if (chartEl) { if ('IntersectionObserver' in window) { const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io2.disconnect(); setTimeout(() => { countUp(); startCards(); }, matchMedia('(max-width: 1023px)').matches ? 250 : 900); } }), { threshold: .3 }); io2.observe(chartEl); }
     else startCards(); }
 
   const cv = sec.querySelector('.head-05'), chart = sec.querySelector('.chart-05'), txt = sec.querySelector('.txt-05');
@@ -7239,7 +7243,7 @@
     SECS.forEach(id => { const s = document.getElementById(id); const w = s && s.querySelector('.wrap'); if (w) [...w.children].forEach(c => add(c, 0)); });
   }
   // on a phone nothing fades out at the top: scrolling back up, the section above was faded and took the reveals' .7 s to return
-  const phone = matchMedia('(max-width: 767px)');
+  const phone = matchMedia('(max-width: 1023px)');      // phone and tablet (Tablet 20)
   function update() {
     raf = 0;
     if (phone.matches) { on.forEach(el => { el.style.opacity = el.style.filter = el.style.translate = ''; }); on.clear(); return; }
@@ -7322,7 +7326,7 @@
   let from = pick(0), to = pick(0), shift = 0, t0 = -1, tEnd = 0, raf = 0, cur = 0;
   // the intro on a phone (07.12): the print is not there until the visual comes on screen, then its pixels grow in a wave from
   // the top (the tab switch's language), in step with the section's reveal. iT0: -2 waiting, -1 off/done, else the start time
-  const I_MS = 2200; let iT0 = (!reduced && matchMedia('(max-width: 767px)').matches) ? -2 : -1;
+  const I_MS = 2200; let iT0 = (!reduced && matchMedia('(max-width: 1023px)').matches) ? -2 : -1;
   const VIEW = { zoom: 1.05, ox: 0, oy: -.11 }, href = Math.max(...F.map(f => f.h)), cxr = F.reduce((a, f) => a + f.cx, 0) / F.length, cyr = F.reduce((a, f) => a + f.cy, 0) / F.length;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const cv = document.createElement('canvas'); cv.className = 'kv'; cv.setAttribute('aria-hidden', 'true');
