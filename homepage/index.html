@@ -2921,6 +2921,30 @@
   .sec-06 .win .tc-req button.back svg { width: 12px; height: 12px; transition: transform .3s var(--ease); }
   .sec-06 .win .tc-req button.back:is(:hover, :focus-visible) svg { transform: translateX(3px); }
   @media (prefers-reduced-motion: reduce) { .sec-06 .win[data-tc] .tc-b, .sec-06 .tc-req { transition: none; } }
+
+  /* ==================================================================================================================
+     MOBILE (v3, from 07.12): every phone and tablet rule lives in this block, below 1024 only, so desktop stays as it is.
+     Targets: 320 (small phones), 375, 390, up to 767; 768-1023 gets a pass at the end. `html:not(#_)` wins over the
+     earlier per-section overrides without !important.
+     ================================================================================================================== */
+  @media (max-width: 1023px) {
+    /* 03: one column. The visual and the text were pinned to grid columns 1 and 2 (the product-UI layout), so below 1100 an
+       empty first column was left and the 16:10 visual took its width from the two rows' height (about 680px on a phone) */
+    html:not(#_) .sec-03 .shotd { grid-template-columns: minmax(0, 1fr); }
+    html:not(#_) .sec-03 .shotd .viz { grid-column: 1; grid-row: 1; width: 100%; }
+    html:not(#_) .sec-03 .side { grid-column: 1; grid-row: 2; }
+    html:not(#_) .sec-03 .side .integ { translate: none; }
+  }
+  @media (max-width: 767px) {
+    /* the big quotes (03, 08, footer CTA): the second line ("— the work.") may wrap; the rule keeps a short fixed length */
+    html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { width: auto; max-width: 100%; }
+    html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) .q-l { white-space: normal; }
+    html:not(#_) :is(.quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) .q-rule { flex: 0 0 1.4em; min-width: 0; }
+    /* 03 "Connected to your stack": logos wrap in a row (were a three-column grid wider than the phone) */
+    html:not(#_) .sec-03 .side .integ { flex-wrap: nowrap; }      /* a wrapping column put the logos in a second column, off the screen */
+    html:not(#_) .sec-03 .side .integ .l { flex-basis: auto; }
+    html:not(#_) .sec-03 .side .integ ul { align-self: stretch; display: flex; flex-wrap: wrap; gap: var(--sp-3) 28px; }
+  }
 </style>
 <script>
   /* alternative UI: set before the first paint, so the page never flashes the other version (?ui=round|sharp, else the last choice) */
