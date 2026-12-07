@@ -3278,7 +3278,26 @@
     /* 08 pricing (Tablet 14): one column as it was (the three steps, then the quote builder open, full width); 96 top and bottom,
        48 from the head to the steps and from the steps to the builder (were 40 and 33) */
     html:not(#_) #sec-08-price { padding-top: 96px; padding-bottom: 96px; }
-    html:not(#_) #sec-08-price .s8p-grid { margin-top: 48px; row-gap: 48px; }
+    html:not(#_) #sec-08-price .s8p-grid { margin-top: 48px; row-gap: 0; }
+    /* the builder folds into the phone's accordion (Tablet 15: it was 880 tall open): one step open, the closed ones show the
+       pick; the presets sit above it, 48 under the steps, the builder 16 under them */
+    html:not(#_) #sec-08-price .s8p-grid > .s8p-presets { order: 1; margin-top: 48px; }
+    html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 2; margin-top: 16px; }
+    html:not(#_) #sec-08-price .s8p-presets button { white-space: nowrap; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow { padding: 0; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend { margin: 0; padding: 16px 0; cursor: pointer; align-items: center; -webkit-tap-highlight-color: transparent; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .qv { margin-left: auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 var(--fs-body-s)/1.3 var(--sans); color: rgba(252,252,252,.6); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic { flex: none; width: 12px; height: 12px; position: relative; color: rgba(252,252,252,.6); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::before, html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::after { content: ""; position: absolute; left: 0; top: 50%; width: 12px; height: 1px; background: currentColor; transition: transform .25s ease; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow legend .ic::after { transform: rotate(90deg); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .ic::after { transform: rotate(0deg); }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow:not(.open) legend small { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .qv { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open legend .ic { margin-left: auto; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow:not(.open) .sec-08-chips { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open .sec-08-chips { padding-bottom: 20px; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum > .sec-08-mono, html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum .sec-08-qlist { display: none; }
+    html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open .sec-08-chips { animation: accIn .42s cubic-bezier(.2,.7,.1,1) .06s both; }
   }
   @media (min-width: 800px) and (max-width: 1023px) {
     /* 08 quote (Tablet 13): the print beside the quote, cut by the window's right edge (the 08 script places it); the section as
@@ -6188,11 +6207,11 @@
 })();
 </script>
 <script>
-/* 08 pricing on a phone: the four builder steps fold into an accordion; a closed step shows what is picked, a picked
+/* 08 pricing on a phone and a tablet: the four builder steps fold into an accordion; a closed step shows what is picked, a picked
    size or audit opens the next step. Wider screens get the form back as it was. */
 (() => {
   const form = document.querySelector('#sec-08-price .sec-08-qform'); if (!form) return;
-  const rows = [...form.querySelectorAll('.sec-08-qrow')], mq = matchMedia('(max-width: 767px)');
+  const rows = [...form.querySelectorAll('.sec-08-qrow')], mq = matchMedia('(max-width: 1023px)');      // phone and tablet (Tablet 15)
   const picked = g => [...g.querySelectorAll('.sec-08-chip')].filter(c => c.getAttribute('aria-pressed') === 'true' || c.getAttribute('aria-checked') === 'true').map(c => c.textContent);
   const parts = rows.map(r => { const lg = r.querySelector('legend'), qv = document.createElement('span'), ic = document.createElement('i');
     qv.className = 'qv'; ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true'); return { r, lg, qv, ic, g: r.querySelector('[data-q]') }; });
