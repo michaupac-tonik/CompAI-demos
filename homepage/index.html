@@ -3098,6 +3098,15 @@
     html:not(#_) .sec-06 .tc-id b { font-size: 16px; }
     html:not(#_) .sec-06 .tc-req > b { font-weight: 300; }
     html:not(#_) .sec-06 .row .tx > b { white-space: normal; overflow: visible; text-overflow: clip; }
+    /* 07 on the ramp (12.5, 13.5, 19, 20, 22 and 26 were off it): the story links mono 13 (as the other tertiary actions), the
+       figures' labels mono 12 (as the cards' kickers), the figures and the names set as type 24, the small cards' titles 18, the
+       logo wall's "1,000+" 24 and its line 14 */
+    html:not(#_) .sec-07 :is(.go-07, .logos-07 .all a) { font-size: 13px; }
+    html:not(#_) .sec-07 .nums-07 dt { font-size: 12px; }
+    html:not(#_) .sec-07 :is(.nums-07 dd, .st-07.sm .nm-07, .logos-07 .lead b) { font-size: var(--fs-title-m); }
+    html:not(#_) .sec-07 .st-07.sm h3 { font-size: var(--fs-lead-l); }
+    html:not(#_) .sec-07 .logos-07 .lead span { font-size: 14px; }
+    @media (max-width: 374px) { html:not(#_) .sec-07.sec-07 .nums-07.nums-07 dd { font-size: var(--fs-lead-l); } }      /* "$400K+" at 24 is wider than its third of a 320 card */
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
