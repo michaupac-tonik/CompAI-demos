@@ -3130,6 +3130,17 @@
     html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow:not(.open) .sec-08-chips { display: none; }
     html:not(#_) #sec-08-price .sec-08-qform.acc .sec-08-qrow.open .sec-08-chips { padding-bottom: 20px; }
     html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum > .sec-08-mono, html:not(#_) #sec-08-price .sec-08-qform.acc ~ .sec-08-qsum .sec-08-qlist { display: none; }
+    /* 09: the closing quote on three lines (a short rule lets "with a work ethic." stay whole); a 48 px field and button;
+       the legal links in an even three-column grid, the agent link and the icons on one row under them */
+    html:not(#_) .sec-09.sec-09 .cta-09-t .q-rule { flex: 0 0 1em; min-width: 1em; }
+    html:not(#_) .sec-09 .cta-09-form { gap: 12px; }
+    html:not(#_) .sec-09 .cta-09-form :is(input, .btn) { min-height: 48px; height: 48px; }
+    html:not(#_) .sec-09 .cta-09-note { margin-top: 24px; }
+    html:not(#_) .sec-09 .bar-09 { padding-top: 24px; }
+    html:not(#_) .sec-09 .bar-09 .r { gap: 24px; }
+    html:not(#_) .sec-09 .bar-09 .r > nav ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+    @media (max-width: 374px) { html:not(#_) .sec-09 .bar-09 .r > nav ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    html:not(#_) .sec-09 .bar-09 .r > .out-09 { width: 100%; justify-content: space-between; margin-top: 0; padding-top: 16px; border-top: 1px solid var(--f-line); }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
