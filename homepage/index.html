@@ -7135,6 +7135,9 @@
   const shown = { ...S0, C: new Float32Array(S0.C), Wd: new Float32Array(S0.Wd), M: new Float32Array(S0.M) };      // the field on screen
   { const keep = new Set(nodes); for (let q = 0; q < shown.C.length; q++) if (!keep.has(q)) shown.C[q] = NaN; }
   let from = pick(0), to = pick(0), shift = 0, t0 = -1, tEnd = 0, raf = 0, cur = 0;
+  // the intro on a phone (07.12): the print is not there until the visual comes on screen, then its pixels grow in a wave from
+  // the top (the tab switch's language), in step with the section's reveal. iT0: -2 waiting, -1 off/done, else the start time
+  const I_MS = 1500; let iT0 = (!reduced && matchMedia('(max-width: 767px)').matches) ? -2 : -1;
   const VIEW = { zoom: 1.05, ox: 0, oy: -.11 }, href = Math.max(...F.map(f => f.h)), cxr = F.reduce((a, f) => a + f.cx, 0) / F.length, cyr = F.reduce((a, f) => a + f.cy, 0) / F.length;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const cv = document.createElement('canvas'); cv.className = 'kv'; cv.setAttribute('aria-hidden', 'true');
@@ -7161,6 +7164,8 @@
     const k = href * VIEW.zoom / Math.max(HH, HW * .9), cx = cxr + VIEW.ox * href, cy = cyr + VIEW.oy * href, pitch = 11, half = pitch / 2;
     geo = { W: HW, H: HH, k, cx, cy };
     const paths = new Map(), ZT = HH * TOP_FADE, pa = press.a;
+    const ip = iT0 === -2 ? 0 : iT0 < 0 ? 1 : 1 - Math.pow(1 - Math.min(1, (now - iT0) / I_MS), 3), front = ip * 1.7 - .1;
+    if (iT0 >= 0 && ip >= 1) iT0 = -1;
     for (let b = -1, y = 0; y <= H + pitch; b++, y = b * half) for (let x = (b & 1) ? half : 0; x <= W + pitch; x += pitch) {
       let [sx0, sy0] = toShape(x - dx - HW / 2, y - dy - HH / 2, geo), pp = 0, lift = 0;
       if (pa > .001) { const ddx = sx0 - press.x, ddy = sy0 - press.y, q = Math.exp(-(ddx * ddx + ddy * ddy) / (P_RADIUS * P_RADIUS));
@@ -7169,7 +7174,7 @@
       // toward the top edge the pixels shrink smoothly to nothing, on the grid, as at the print's own edges (no mask, no gaps)
       const lx = (x - dx - HW / 2) / (HW / 2), edge = ZT * (.55 * lx * lx + .32 * Math.sin(x * .011 + 1.7) + .18 * Math.sin(x * .029 + .4) - .25);
       const t = smooth(0, 1, (y - dy - edge) / ZT);      // the fade line is an arc (lower at the sides) with a slow irregular wobble, not a straight cut
-      const d = half * .9 * v * t; if (d < .35) continue;
+      const d = half * .9 * v * t * (ip < 1 ? smooth(0, 1, (front - (y - dy) / HH) / .35) : 1); if (d < .35) continue;
       const band = Math.min(BANDS - 1, Math.max(0, Math.floor((y - dy) / (HH * 1.3) * BANDS))), key = band * 16;
       let P = paths.get(key); if (!P) { P = new Path2D(); paths.set(key, P); }
       P.moveTo(x, y - d); P.lineTo(x + d, y); P.lineTo(x, y + d); P.lineTo(x - d, y); P.closePath(); }
@@ -7209,6 +7214,10 @@
     morphTo((cur + 1) % F.length, px, py); };
   hosts.forEach(h => { h.addEventListener('pointermove', onMove); h.addEventListener('pointerleave', () => { press.on = false; kick(); }); });  hosts[0].append(cv); draw(performance.now());
   sec.addEventListener('tab03', e => go(e.detail));
+  if (iT0 === -2) { const st = sec.querySelector('.stage');
+    const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect();
+      setTimeout(() => { iT0 = performance.now(); tEnd = Math.max(tEnd, iT0 + I_MS + 50); kick(); }, 120); }, { threshold: .2 });
+    io.observe(st || hosts[0]); }
   let tm; new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(() => draw(performance.now()), 100); }).observe(sec);
 })();
 </script>
