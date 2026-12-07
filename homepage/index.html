@@ -3261,6 +3261,15 @@
     html:not(#_) .sec-05 .steps-05 .q-05 { touch-action: pan-y; overflow: hidden; contain: layout paint; }
     html.v05-d:not(#_) .sec-05 .q-05.open .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.open .ft { animation-name: s05unfoldP; }
     html.v05-d:not(#_) .sec-05 .q-05.closing .qb > :not(.hd), html.v05-d:not(#_) .sec-05 .q-05.closing .ft { animation-name: s05foldP; }
+
+    /* 06 (Tablet 9): the three proofs as rows, the full width (were one 560 column, centred, 2400 tall): the tile and the words
+       on the left (5 of 12), the window on the right (7 of 12), top-aligned; 72 between the rows */
+    html:not(#_) .sec-06 .stage-06 { max-width: none; }
+    html:not(#_) .sec-06 .row-06 { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 72px; }
+    html:not(#_) .sec-06 .row-06 > li { display: block; grid-row: auto; }
+    html:not(#_) .sec-06 .pr { grid-row: auto; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto; column-gap: 32px; align-items: start; }
+    html:not(#_) .sec-06 .pr .cap { grid-column: 1; grid-row: 1; }
+    html:not(#_) .sec-06 .pr .win { grid-column: 2; grid-row: 1; }
   }
   @keyframes accIn { from { opacity: 0; transform: translateY(6px); } }
   @media (max-width: 1023px) { html:not(#_) .sec-08-q::details-content { transition: none; } }
