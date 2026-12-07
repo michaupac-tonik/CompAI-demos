@@ -3072,6 +3072,15 @@
     html:not(#_) .sec-04 .tags-04 { margin-top: 40px; }
     html:not(#_) .sec-04 .fc.a { left: 16px; top: 16px; width: min(260px, calc(100% - 64px)); }
     html:not(#_) .sec-04 .fc.d { left: auto; top: auto; right: 16px; bottom: 16px; }
+    /* 05: each stage's Story button sits on its title line, at the right; the description takes the whole width under it
+       (pinned beside the text, it left the description 203 of 343 px) */
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st { padding-right: 0; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b { justify-self: stretch; justify-content: space-between; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > b .sb { position: static; translate: none; }
+    html.v05-d:not(#_) .sec-05 .steps-05 li.has-st > span:not(.n) { text-wrap: pretty; }
+    /* 05: an open story spans the whole chart (in its own 109 px column the quote was cut and its link wrapped); it lies over the
+       other columns and closes as before */
+    html:not(#_) .sec-05 .col-05 .q-05.open { position: relative; z-index: 5; width: calc(300% + 16px); margin-left: calc(var(--s, 0) * -1 * (100% + 8px)); }
     /* the hero headline and the three big quotes on display-xl */
     html:not(#_) :is(#hero-title, #hero-title .line, .quote-03 .q-big, .quote-08 .q-big, .sec-09 .cta-09-t) { font-size: var(--fs-display-xl); line-height: 1.02; }
 
