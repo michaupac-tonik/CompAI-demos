@@ -3286,6 +3286,14 @@
        the email form 480 wide (were 360: the line ran four short lines) */
     html:not(#_) .sec-09 .cta-09 { padding-top: 96px; padding-bottom: 96px; }
     html:not(#_) .sec-09 .cta-09-sub, html:not(#_) .sec-09 .cta-09-form { max-width: 480px; width: 100%; }
+    /* footer links (Tablet 19): denser, the six groups were 568 tall: links 14 with 8 between them (were 16 and 16), 16 under a
+       group's title (was 24), 40 between the two rows (was 48); 56 above and under the block, 40 from the brand to the links */
+    html:not(#_) .sec-09 .top-09 { padding-top: 56px; padding-bottom: 56px; row-gap: 40px; }
+    html:not(#_) .sec-09 .cols-09 { row-gap: 40px; }
+    html:not(#_) .sec-09 .col-09 summary { margin-bottom: 16px; }
+    html:not(#_) .sec-09 .col-09 li { font-size: 14px; line-height: 1.4; margin-top: 0; }      /* 14, as the phone's body floor (body-s is 13 here) */
+    html:not(#_) .sec-09 .col-09 li + li { margin-top: 8px; }
+    html:not(#_) .sec-09 .col-09 li a { font-size: inherit; }
     /* the builder folds into the phone's accordion (Tablet 15: it was 880 tall open): one step open, the closed ones show the
        pick; the builder 48 under the steps, the presets 24 under the builder (Tablet 16: they were above it, as on a phone) */
     html:not(#_) #sec-08-price .s8p-grid > .sec-08-ui { order: 1; margin-top: 48px; }
