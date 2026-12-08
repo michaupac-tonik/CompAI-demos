@@ -1,7 +1,7 @@
 # Open questions and known issues
 
 What is not finished, what Comp AI still has to decide or supply, and what a developer should know before building.
-Grouped by who has to act. Status as of 07.12.2026 (`main`, 13e8d4c).
+Grouped by who has to act. Status as of 07.12.2026 (page as of commit 13e8d4c; unchanged since).
 
 ## 1. Decisions for Comp AI
 
@@ -62,8 +62,8 @@ Grouped by who has to act. Status as of 07.12.2026 (`main`, 13e8d4c).
 
 - **iOS Safari and `display: contents`:** in 04, `display: contents` used to reorder the window on small screens blanked
   the page from 03 down in Safari on iOS. Fixed by moving the element in the DOM (Mobile 11). Rule: never use
-  `display: contents`. Two uses remain in the reference (`:is(#sec-04, #sec-05) .sw-l li`, all widths; 06/07 head columns,
-  ≥ 1024). No bug seen, but test on a real iPhone and on iPad in landscape, or replace them.
+  `display: contents`. Two rules still use it in the reference: `:is(#sec-04, #sec-05) .sw-l li` (all widths, l.2553) and
+  the full-width heads of 02, 03, 06 and 07 at ≥ 1024 (l.2159), whose inner `div` is flattened into the 12-column head grid. No bug seen, but test on a real iPhone and on iPad in landscape, or replace them.
 - **Blur on iOS:** CSS `filter: blur()` in reveals stutters on iOS Safari, so reveals have no blur below 1024.
 - **Slow first canvas frames on phones:** the hero UI waits for 3 drawn frames (1.5 s fallback) before it enters.
 - **Hidden code still running:** the 05 background head and the 06 background print are hidden by CSS but their scripts
@@ -79,4 +79,7 @@ Grouped by who has to act. Status as of 07.12.2026 (`main`, 13e8d4c).
   tokens or components yet. `tokens/comp-ai-colours.css` is the brand library and is not linked by the page.
 - Responsive was checked from 1440 up on desktop, around 900 on tablet and at 390 / 320 on phone. 1024–1439 must not break
   but was not reviewed in detail.
+- Not decided in this repo: the production stack and CMS (the current-site map assumes the Sanity page builder), where
+  the production code lives, who reviews the build against this reference, and the timeline. Agree them with the
+  project lead before starting.
 - Client previews are deployed by hand to Vercel, one project per version, not connected to GitHub (see `HANDOFF.md` §6).

@@ -44,6 +44,11 @@ Related, outside this folder:
 
 ## The page at a glance
 
+Section numbers follow the design's chapters, not one number per block: 03 and 08 hold more than one block. In
+`index.html` the blocks are delimited by `@section:NN` markers (`02`…`09`, plus `08-quote`, `08-price`, `08-faq` and
+`08-close`, the paper-to-black transition under the quote). The nav and the hero have no marker: they come first in each
+part of the file (CSS, HTML, JS).
+
 | # | Section | Id | Ground |
 |---|---|---|---|
 | — | Announcement bar, navigation | `header.site-nav` | Mint → cyan bar; nav dark or light by section |
@@ -77,11 +82,14 @@ Related, outside this folder:
 
 | Version | Where |
 |---|---|
-| v3 desktop + phone + tablet (this handoff) | `main` @ 13e8d4c (07.12.2026) |
+| v3 desktop + phone + tablet (this handoff) | `main` (page as of 13e8d4c, 07.12.2026) |
 | v3 desktop (client round) | tag `archive/homepage-v3` |
 | Demo shown to the client, 24.11.2026 | tag `homepage-demo-2026-11-24` |
 
-When `homepage/index.html` changes, update the affected documents here in the same branch.
+When `homepage/index.html` changes, update the affected documents here in the same branch, and the commit named above.
+
+Names such as “Mobile 11” or “Tablet 1–21” refer to commit subjects in the git history (`git log --oneline --grep "Mobile 11"`);
+a shallow clone (`--depth 1`) does not have them.
 
 ## Files in this folder
 

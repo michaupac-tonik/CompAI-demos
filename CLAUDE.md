@@ -35,7 +35,7 @@ Do not repeat the welcome later in the same session.
 ## Where things are
 
 - `homepage/index.html` — the whole page: styles, markup and scripts in one file. Sections are delimited by
-  `@section:NN css|html|js:start/end` comments; phone/tablet rules live in the `MOBILE (v3, from 07.12)` and
+  `@section:NN css|html|js:start/end` comments (02–09; the nav and hero come before them); phone/tablet rules live in the `MOBILE (v3, from 07.12)` and
   `TABLET (v3, from 07.12)` blocks.
 - `handoff/` — the developer spec. `content.md` (all copy), `sections.md` (behaviour per section), `responsive.md`,
   `styleguide.md`, `assets.md`, `open-questions.md`, `tools.md`; `tools/` and `sitemap/` hold the tools and the map.

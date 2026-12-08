@@ -13,8 +13,10 @@ handoff/                developer handoff: copy, section contracts, responsive, 
                         the Blend tools and the map of the current site
 homepage/
   index.html            the homepage: all sections, styles and scripts in one file (desktop ≥1024, tablet 768–1023, phone ≤767)
-  assets/img/           logo (mark + wordmark), nav chevron, share image (og:image), G2 mark (official, white); customers/: customer logos from their own sites (Zernio, Luthor AI, RiskInMind)
-  assets/js/            shapes-phase.js: data for the hero's fingerprint print
+  assets/img/           logo (mark + wordmark), nav chevron, share image (og:image), G2 mark (official, white);
+                        customers/: customer logos from their own sites (Zernio, Luthor AI, RiskInMind, CAP, Anodes AI);
+                        trust/: three motifs for the 06 windows (fetched at runtime)
+  assets/js/            shapes-phase.js: data for every fingerprint print; word-fields.js: the 09 wordmark print
   assets/fonts/         Favorit fonts (not in git, see Fonts)
 tokens/
   comp-ai-colours.css   brand colour tokens (reference; not linked by index.html yet)
@@ -25,13 +27,13 @@ styleguide/             work in progress, see the banner in each file
 
 ## Run it
 
-Serve the `homepage/` folder over HTTP (the hero shader loads its data from `assets/js/`):
+Serve the `homepage/` folder over HTTP (the 06 windows fetch their motifs from `assets/img/trust/`):
 
 ```bash
 python3 -m http.server 8800 --directory homepage
 ```
 
-Then open http://localhost:8800/.
+Then open http://localhost:8800/. Without the fonts (below) the page falls back to system fonts; everything else works.
 
 ## Fonts
 

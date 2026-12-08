@@ -68,8 +68,9 @@ from point data on one shared lattice (1480 × 1891, 28 px diamond pitch):
 | `assets/js/shapes-phase.js` (270 KB) | `window.BLEND_FIELDS` | The fingerprint shapes (6d, 7b, 8b): per-point ridge phase, width and mask | Hero print (`#print`), 04's print and window, the 05 background, 06's print, 07's card art, the 08 quote print |
 | `assets/js/word-fields.js` (180 KB) | `window.WORD_FIELDS` | Two shapes on the same lattice, the “Comp AI” wordmark | The wordmark behind the 09 CTA (`canvas.word-09`) |
 
-Both are plain scripts that set a global; `index.html` loads them with `<script src>` before the code that reads them.
-Because of this, **the page must be served over HTTP**; opening the file from disk breaks the fetch of the trust motifs.
+Both are plain scripts that set a global; `index.html` loads them with `<script src>` before the code that reads them
+(this works from disk too). **Serve the page over HTTP** anyway: the 06 windows `fetch()` their motifs from
+`assets/img/trust/` (l.7589), which fails when the file is opened from disk.
 
 Colours used by the prints: mint `#24FF63` to cyan `#00FFEE` (top to bottom) on dark grounds; on the paper sections the
 prints use the same pair at reduced opacity, or greys. See `sections.md` for each print's behaviour.

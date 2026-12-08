@@ -3,7 +3,7 @@
 The contract of every part of the page: what it is made of, its states, how it moves, and how it changes on tablet and
 phone. Copy is in `content.md`; breakpoints and global layout rules are in `responsive.md`; tokens in `styleguide.md`.
 
-Line numbers (`l.1234`) point into `homepage/index.html` on `main` (13e8d4c). They will drift as the file changes; search
+Line numbers (`l.1234`) point into `homepage/index.html` as of commit 13e8d4c (07.12.2026; the page has not changed since). They will drift as the file changes; search
 for the class names instead when they do.
 
 ## How to read the reference code

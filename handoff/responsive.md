@@ -20,9 +20,10 @@ Rules:
 - Scripts that behave differently on small screens are guarded with `matchMedia('(max-width: 1023px)')` or `innerWidth`.
   Phone behaviour runs below 1024, so the tablet shares it.
 - **Never use `display: contents`** for reordering. In 04 it blanked the page from 03 down in Safari on iOS. Move elements
-  in the DOM, or use grid/flex `order`. (Two `display: contents` rules remain in the reference: `:is(#sec-04, #sec-05) .sw-l li`
-  at all widths and the 06/07 head columns at ≥ 1024. They have not shown the bug, but avoid them in production; see
-  `open-questions.md`.)
+  in the DOM, or use grid/flex `order`. (The reference still has two `display: contents` rules: `:is(#sec-04, #sec-05) .sw-l li`
+  at all widths, and the full-width section heads at ≥ 1024: `.sec-03 .head > div`, `.sec-06 .head-06 > div`,
+  `.sec-07 .head-07 > div` and `.shift-grid > :first-child` (02), l.2159. They have not shown the bug, but avoid them in
+  production; see `open-questions.md`.)
 - No horizontal overflow from 320 px up.
 
 ## Secondary thresholds

@@ -1,7 +1,7 @@
 # Content
 
 Every piece of copy on the homepage, section by section, in page order. Taken verbatim from `homepage/index.html` on `main`
-(13e8d4c, 07.12.2026). The copy follows the Comp AI Communication & Strategy Guidelines (Notion, 26.11).
+(page as of 13e8d4c, 07.12.2026; unchanged since). The copy follows the Comp AI Communication & Strategy Guidelines (Notion, 26.11).
 
 How to read this file:
 
